@@ -84,6 +84,19 @@ def engines() -> dict:
             "long_video_supported": True,
             "license_notice": None
         },
+        "h3charswap": {
+            "label": "MiniMax H3 · Character Swap LoRA (akatz-ai V1.5)",
+            "modes": ["r2v"],
+            "presets": dict(W.H3_CHARSWAP_PRESETS),
+            "seconds": PRESET_SECONDS,
+            "single_shot_seconds": h3_single,
+            "min_seconds": 3,
+            "max_seconds": 1800,
+            "audio": True,
+            "available": W.h3_charswap_installed(),
+            "long_video_supported": True,
+            "license_notice": None
+        },
     }
 
 
@@ -136,10 +149,10 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
     aspect = fields.get("aspect") or settings.get("default_aspect", "16:9")
     if aspect not in ASPECTS or (aspect == "image" and not images):
         raise ValueError("Ungültiges Format; 'wie Bild' braucht ein Eingabebild")
-    max_images = 9 if engine == "h3ref" else 2 if engine == "h3" else 1
+    max_images = 9 if engine in ("h3ref", "h3charswap") else 2 if engine == "h3" else 1
     if len(images) > max_images:
         raise ValueError(f"Dieses Modell akzeptiert maximal {max_images} Bild(er)")
-    if engine == "h3ref" and not images:
+    if engine in ("h3ref", "h3charswap") and not images:
         raise ValueError("Referenz-Modus braucht mindestens ein Bild")
     if len(images) == 2 and fields.get("use_last_frame") != "1":
         raise ValueError("Zwei Bilder: Option 'letzter Frame' aktivieren")
@@ -192,7 +205,7 @@ def validate_settings(body: dict, current: dict) -> dict:
         raise ValueError("Standard-Übergang muss 'cut' oder 'crossfade' sein")
     if not 0.5 <= float(result["ltx_image_strength"]) <= 1.0:
         raise ValueError("Bildstärke muss zwischen 0.5 und 1.0 liegen")
-    for engine in ("ltx", "wan5", "wan14", "h3"):
+    for engine in ("ltx", "wan5", "wan14", "h3", "h3charswap"):
         key = f"{engine}_preset"
         if key in result and result[key] not in engines()[engine]["presets"]:
             raise ValueError(f"Preset für {engine} ungültig")

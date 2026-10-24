@@ -26,6 +26,8 @@ H3_VAE = "minimax_h3_video_vae_fp16.safetensors"
 H3_AVAE = "minimax_h3_audio_vae_fp32.safetensors"
 DMAD_LORA = "dmad_minimax_h3_4step_full_critic_comfyui.safetensors"
 REF_TURBO_LORA = "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors"
+H3_CHARSWAP_V15_LORA = "h3_character_swap_v1.5.safetensors"
+H3_CHARSWAP_V1_LORA = "h3_character_swap_pro4500_1000.safetensors"
 
 # ---------------------------------------------------------------- presets
 # LTX: distilled model -> fixed official sigma schedules; quality scales with resolution.
@@ -39,6 +41,12 @@ H3_PRESETS = {
     "preview": {"label": "Vorschau (DMAD 4 Steps)",  "steps": 4,  "sampler": "lcm",           "scheduler": "simple", "lora": "dmad"},
     "high":    {"label": "Hoch (DMAD 8 Steps)",      "steps": 8,  "sampler": "lcm",           "scheduler": "simple", "lora": "dmad"},
     "master":  {"label": "Master (25 Steps, kein Turbo)", "steps": 25, "sampler": "res_multistep", "scheduler": "beta", "lora": None},
+}
+# MiniMax H3 Character Swap (akatz-ai LoRA V1.5 & V1)
+H3_CHARSWAP_PRESETS = {
+    "v15_master": {"label": "Character Swap V1.5 · Master (25 Steps)", "lora": H3_CHARSWAP_V15_LORA, "steps": 25, "sampler": "res_multistep", "scheduler": "beta", "turbo": None},
+    "v15_turbo":  {"label": "Character Swap V1.5 · Turbo (8 Steps)",  "lora": H3_CHARSWAP_V15_LORA, "steps": 8,  "sampler": "res_multistep", "scheduler": "beta", "turbo": REF_TURBO_LORA},
+    "v1_master":  {"label": "Character Swap V1 · Legacy (25 Steps)",  "lora": H3_CHARSWAP_V1_LORA,  "steps": 25, "sampler": "res_multistep", "scheduler": "beta", "turbo": None},
 }
 
 
@@ -211,6 +219,55 @@ def build_h3_ref(prompt: str, *, seconds: float, preset: str, aspect: str, seed:
         wf["sched"]["inputs"]["steps"] = 8 if preset == "high" else 4
     meta = {"engine": "h3ref", "width": w, "height": h, "frames": frames, "fps": 24,
             "ref_image_size": inputs["ref_image_size"], "steps": wf["sched"]["inputs"]["steps"]}
+    return wf, meta
+
+
+def h3_charswap_installed() -> bool:
+    base = Path("/Users/oryvia/Documents/comfy/ComfyUI/models/loras/MiniMaxH3")
+    return (base / H3_CHARSWAP_V15_LORA).is_file()
+
+
+def build_h3_charswap(prompt: str, *, seconds: float, preset: str, aspect: str, seed: int,
+                      ref_images: list[str], image_size=None, prefix: str = "OVS/h3swap") -> tuple[dict, dict]:
+    """MiniMax H3 Character Swap (akatz-ai LoRA V1.5 / V1).
+    
+    Replaces a person in source footage/image with target character identity,
+    preserving motion, facial expressions, physics, clothing, and audio.
+    """
+    wf: dict = {}
+    cfg = H3_CHARSWAP_PRESETS[preset]
+    wf["unet"] = {"class_type": "UNETLoader", "inputs": {"unet_name": H3_REF2VA, "weight_dtype": "default"}}
+    last = "unet"
+    if cfg.get("turbo"):
+        wf["lora_turbo"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": [last, 0], "lora_name": cfg["turbo"], "strength_model": 1.0}}
+        last = "lora_turbo"
+    wf["lora_swap"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": [last, 0], "lora_name": cfg["lora"], "strength_model": 1.0}}
+    last = "lora_swap"
+    wf["attn"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": [last, 0], "attention": "pytorch attention"}}
+    last = "attn"
+    wf["clip"] = {"class_type": "CLIPLoader", "inputs": {"clip_name": H3_TE, "type": "minimax", "device": "default"}}
+    wf["vae"] = {"class_type": "VAELoader", "inputs": {"vae_name": H3_VAE}}
+    wf["avae"] = {"class_type": "VAELoader", "inputs": {"vae_name": H3_AVAE}}
+
+    w, h = h3_dims(aspect, image_size)
+    frames = h3_frames(seconds)
+    inputs = {
+        "clip": ["clip", 0], "vae": ["vae", 0], "audio_vae": ["avae", 0], "prompt": prompt,
+        "width": w, "height": h, "length": frames,
+        "ref_image_size": "max" if "master" in preset else "match"
+    }
+    for i, name in enumerate(ref_images[:9]):
+        wf[f"ref{i}"] = {"class_type": "LoadImage", "inputs": {"image": name}}
+        inputs[f"ref_images.ref_image_{i}"] = [f"ref{i}", 0]
+    wf["cond"] = {"class_type": "MiniMaxH3ReferenceToVideo", "inputs": inputs}
+    _h3_tail(wf, last, "cond", "master", seed, prefix)
+    wf["sampler"]["inputs"]["sampler_name"] = cfg["sampler"]
+    wf["sched"]["inputs"]["scheduler"] = cfg["scheduler"]
+    wf["sched"]["inputs"]["steps"] = cfg["steps"]
+    meta = {
+        "engine": "h3charswap", "width": w, "height": h, "frames": frames, "fps": 24,
+        "lora": cfg["lora"], "steps": cfg["steps"], "sampler": cfg["sampler"], "scheduler": cfg["scheduler"]
+    }
     return wf, meta
 
 

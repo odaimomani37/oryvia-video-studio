@@ -363,6 +363,15 @@ async def run_multi_scene_pipeline(
                 seed=scene_seed, ref_images=ref_imgs, image_size=cond_image_size,
                 prefix=prefix
             )
+        elif engine == "h3charswap":
+            ref_imgs = [cond_image_name] if cond_image_name else []
+            if initial_uploaded_name and initial_uploaded_name not in ref_imgs:
+                ref_imgs.append(initial_uploaded_name)
+            wf, meta = W.build_h3_charswap(
+                scene_prompt, seconds=scene_dur, preset=preset, aspect=aspect,
+                seed=scene_seed, ref_images=ref_imgs, image_size=cond_image_size,
+                prefix=prefix
+            )
         else:
             raise RuntimeError(f"Unbekannte Engine {engine}")
 

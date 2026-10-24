@@ -7,7 +7,8 @@ const HINTS={
  wan5:'<b>Wan 2.2 TI2V 5B</b> · kompakter, vollständig lokaler Text-/Bild-zu-Video-Modus. Apache 2.0. Keine generierte Tonspur. Multi-Scene-Unterstützung bis zu 30 Minuten.',
  wan14:'<b>Wan 2.2 A14B Q8</b> · zwei spezialisierte 14B-Experten für hohe/niedrige Rauschstufen; beide werden verwendet. Starke Bilddetails; bis zu 30 Minuten via automatischer Szenenfortführung.',
  h3:'<b>MiniMax H3 · 33B</b> · komplett lokal: Text-, First/Last-Frame- und Reference-to-Video mit nativer Stereoschall. Master: 25 Steps, res_multistep, beta, kein Turbo (Dein Standard). Vollständige Long-Video-Generierung bis 30 Minuten.',
- h3ref:'<b>MiniMax H3 Referenz · 33B</b> · komplett lokal: bis zu 9 Referenzbilder (Person / Outfit / Ort) → Video mit Sound. Automatische Szenenfortführung mit Identitätserhalt bis 30 Minuten.'
+ h3ref:'<b>MiniMax H3 Referenz · 33B</b> · komplett lokal: bis zu 9 Referenzbilder (Person / Outfit / Ort) → Video mit Sound. Automatische Szenenfortführung mit Identitätserhalt bis 30 Minuten.',
+ h3charswap:'<b>MiniMax H3 Character Swap LoRA (akatz-ai V1.5 & V1)</b> · Ersetzt eine Person in der Quellaufnahme durch einen Zielcharakter (<Picture 1> / <Picture 2>). Erhält Posen, Mimik, Kleidung, Beleuchtung und Audio. Vollständig lokal.'
 };
 
 const PRESET_DURATIONS = [

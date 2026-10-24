@@ -49,6 +49,7 @@ DEFAULT_SETTINGS = {
     "wan5_preset": "high",
     "wan14_preset": "max",
     "h3_preset": "master",
+    "h3charswap_preset": "v15_master",
     "default_seconds": 5,
     "default_fps": 24,
     "default_transition": "cut",
@@ -169,6 +170,11 @@ ENH_SYSTEM["h3ref"] = ENH_SYSTEM["h3"] + (
     " Reference images are attached as <Picture 1>, <Picture 2>, ... Begin with a line "
     "'<Subject 1> = the exact person appearing in <Picture 1>, fully preserved identity (face geometry, eyes, nose, lips, jawline, skin tone, hairline), no beautification.' "
     "and refer to <Subject 1> in the description. If more pictures exist, say what each controls (clothing, location)."
+)
+ENH_SYSTEM["h3charswap"] = ENH_SYSTEM["h3"] + (
+    " Character swap instructions: replace the person from <Video 1> or <Picture 1> with the character in <Picture 2>. "
+    "Keep the reference character's face, hair, and clothing. Follow the source performance's pose, gaze, expression, and movement. "
+    "Preserve the scene and lighting."
 )
 
 
@@ -410,6 +416,11 @@ async def run_job(job: dict):
                     raise RuntimeError("Referenz-Modus braucht mindestens ein Referenzbild")
                 wf, meta = W.build_h3_ref(prompt, seconds=job["seconds"], preset=job["preset"], aspect=job["aspect"],
                                           seed=seed, ref_images=names, image_size=size, prefix=prefix)
+            elif eng == "h3charswap":
+                if not names:
+                    raise RuntimeError("Character Swap Modus braucht mindestens ein Referenzbild")
+                wf, meta = W.build_h3_charswap(prompt, seconds=job["seconds"], preset=job["preset"], aspect=job["aspect"],
+                                               seed=seed, ref_images=names, image_size=size, prefix=prefix)
             else:
                 raise RuntimeError(f"Unbekannte Engine {eng}")
             job["meta"] = meta

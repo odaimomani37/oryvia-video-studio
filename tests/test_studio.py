@@ -56,6 +56,21 @@ class PolicyTests(unittest.TestCase):
         cfg = P.validate_generation({"engine": "h3", "prompt": "test"}, [])
         self.assertEqual(cfg["engine"], "h3")
 
+    def test_h3_charswap_is_installed_and_available(self):
+        self.assertTrue(W.h3_charswap_installed())
+        self.assertTrue(P.engines()["h3charswap"]["available"])
+        cfg = P.validate_generation({"engine": "h3charswap", "prompt": "swap character", "preset": "v15_master"}, ["a.png"])
+        self.assertEqual(cfg["engine"], "h3charswap")
+        self.assertEqual(cfg["preset"], "v15_master")
+
+    def test_h3_charswap_graph_construction(self):
+        wf, meta = W.build_h3_charswap("swap character", seconds=5.0, preset="v15_master", aspect="16:9", seed=42, ref_images=["ref1.png", "ref2.png"])
+        self.assertEqual(meta["engine"], "h3charswap")
+        self.assertEqual(meta["lora"], "h3_character_swap_v1.5.safetensors")
+        self.assertIn("lora_swap", wf)
+        self.assertEqual(wf["lora_swap"]["inputs"]["lora_name"], "h3_character_swap_v1.5.safetensors")
+        self.assertEqual(wf["lora_swap"]["inputs"]["strength_model"], 1.0)
+
     def test_wan5_is_available_with_notice(self):
         self.assertTrue(P.engines()["wan5"]["available"])
         self.assertIn("MPS-Tests", P.engines()["wan5"]["quality_notice"])
