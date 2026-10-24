@@ -1,0 +1,116 @@
+{
+  "prompt": [
+    4,
+    "2ec1f731-bbc5-4f03-92c9-4731d16d1c8f",
+    {
+      "image": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "ovs_wan_vae_roundtrip.png"
+        }
+      },
+      "vae": {
+        "class_type": "VAELoader",
+        "inputs": {
+          "vae_name": "wan2.2_vae.safetensors"
+        }
+      },
+      "encode": {
+        "class_type": "VAEEncode",
+        "inputs": {
+          "pixels": [
+            "image",
+            0
+          ],
+          "vae": [
+            "vae",
+            0
+          ]
+        }
+      },
+      "decode": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "encode",
+            0
+          ],
+          "vae": [
+            "vae",
+            0
+          ]
+        }
+      },
+      "save": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "decode",
+            0
+          ],
+          "filename_prefix": "OVS/wan5_vae_roundtrip"
+        }
+      }
+    },
+    {
+      "create_time": 1792822684268
+    },
+    [
+      "save"
+    ]
+  ],
+  "outputs": {
+    "save": {
+      "images": [
+        {
+          "filename": "wan5_vae_roundtrip_00001_.png",
+          "subfolder": "OVS",
+          "type": "output",
+          "metadata": {
+            "kind": "image",
+            "width": 384,
+            "height": 224
+          }
+        }
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "2ec1f731-bbc5-4f03-92c9-4731d16d1c8f",
+          "timestamp": 1792822684268
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [
+            "vae"
+          ],
+          "prompt_id": "2ec1f731-bbc5-4f03-92c9-4731d16d1c8f",
+          "timestamp": 1792822684269
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "2ec1f731-bbc5-4f03-92c9-4731d16d1c8f",
+          "timestamp": 1792822684881
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "save": {
+      "node_id": "save",
+      "display_node": "save",
+      "parent_node": null,
+      "real_node_id": "save"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "jobs": [
+    {
+      "prompt": "A medium shot of a fictional adult man in his thirties with short dark hair and a neatly trimmed beard, wearing a plain navy cotton shirt, seated at a wooden table next to a large window. His left hand rests relaxed on the table with five natural fingers visible, his right hand remains in his lap. He slowly turns his head a little toward the window and gives a small spontaneous smile. He blinks briefly once and continues breathing with subtle shoulder movement. Soft overcast daylight enters from camera left, stable exposure, natural skin texture and beard detail. The camera stays fixed at eye level, 50mm lens with both eyes in focus. Quiet room ambience, no speech, no music, no text. One continuous five-second shot, no cuts.",
+      "engine": "ltx",
+      "preset": "max",
+      "seconds": 5.0,
+      "aspect": "16:9",
+      "seed": 73048,
+      "upscale": "1080p",
+      "images": [],
+      "use_last_frame": false,
+      "enhance": false,
+      "id": "fdf0887c7067",
+      "created": 1792823854.81982,
+      "status": "queued",
+      "phase": "In Warteschlange",
+      "progress": 0.0,
+      "log": [],
+      "settings": {
+        "output_dir": "/Users/oryvia/Movies/Oryvia Video Studio",
+        "default_engine": "ltx",
+        "ltx_preset": "max",
+        "wan5_preset": "high",
+        "wan14_preset": "max",
+        "h3_preset": "master",
+        "default_seconds": 5,
+        "default_aspect": "16:9",
+        "enhance_prompt": false,
+        "enhancer_model": "gemini-3.8-flash-high",
+        "free_memory_before_render": true,
+        "restore_services_after": false,
+        "delivery_upscale": "1080p",
+        "keep_awake": true,
+        "ltx_image_strength": 1
+      }
+    }
+  ]
+}

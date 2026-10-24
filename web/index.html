@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oryvia Video Studio</title>
+<style>
+:root{--bg:#0b0c10;--panel:#14161c;--panel2:#1b1e26;--line:#272b36;--txt:#e9ebf1;--mut:#a1a8bc;--acc:#7c5cff;--acc2:#22d3ee;--ok:#34d399;--err:#f87171;--warn:#fbbf24;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#12131a,#0b0c10)}
+.logo{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc))}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}h1 small{color:var(--mut);font-weight:500;margin-left:8px}
+.stat{margin-left:auto;display:flex;gap:16px;color:var(--mut);font-size:12px}.stat b{color:var(--txt);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mut)}.dot.on{background:var(--ok)}
+main{display:grid;grid-template-columns:430px 1fr;height:calc(100% - 59px)}
+aside{border-right:1px solid var(--line);overflow:auto;padding:18px}
+section{overflow:auto;padding:18px 22px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+.tabs button{background:none;border:0;color:var(--mut);padding:9px 6px;border-radius:9px;font-weight:600;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--panel2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 6px;font-weight:600;letter-spacing:.2px}
+textarea,select,input[type=number],input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font:inherit;outline:none}
+textarea{min-height:130px;resize:vertical}textarea:focus,select:focus,input:focus{border-color:var(--acc)}
+.engineRow{display:grid;grid-template-columns:1fr;gap:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s;background:var(--panel)}
+.drop.hover{border-color:var(--acc);color:var(--txt)}.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}
+.thumbs span{position:absolute;top:3px;left:3px;background:#000a;font-size:10px;padding:1px 5px;border-radius:5px}
+.thumbs i{position:absolute;top:-6px;right:-6px;background:var(--err);color:#fff;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;line-height:18px;cursor:pointer}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--txt);font-size:13px}.chk input{accent-color:var(--acc);width:16px;height:16px}
+.go{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;font-weight:700;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--acc),#5b8cff 60%,var(--acc2))}
+.go:disabled{opacity:.5;cursor:default}
+.hint{font-size:12px;color:var(--mut);margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.hint b{color:var(--txt)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.card video,.card .ph{width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}.card video{display:block}.card .ph{display:flex;padding:20px}
+.ph{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;flex-direction:column;gap:10px}
+.bar{height:4px;background:var(--panel2);width:70%;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .6s}
+.meta{padding:11px 13px;display:flex;flex-direction:column;gap:6px}
+.meta .p{font-size:13px;color:var(--txt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--panel2);color:var(--mut);border:1px solid var(--line)}
+.tag.done{color:var(--ok)}.tag.error{color:var(--err)}.tag.running{color:var(--acc2)}
+.acts{display:flex;gap:6px;margin-top:4px}.acts button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px;font-size:12px;cursor:pointer}
+.acts button:hover{border-color:var(--acc)}
+.err{color:var(--err);font-size:12px;white-space:pre-wrap;max-height:90px;overflow:auto}
+h2{font-size:14px;margin:0 0 14px;color:var(--mut);font-weight:600}
+details{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+summary{cursor:pointer;font-weight:600;font-size:13px}
+.empty{color:var(--mut);text-align:center;padding:80px 0}
+button:focus-visible,.drop:focus-visible,a:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+a{color:var(--acc2)}.notice{color:var(--warn)}
+@media(max-width:1050px){main{grid-template-columns:370px 1fr}.stat{gap:9px}h1 small{display:none}.grid{grid-template-columns:1fr}}
+@media(max-width:720px){main{display:block;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}header{flex-wrap:wrap}.stat{margin-left:0}section{padding:16px}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <h1>Oryvia Video Studio <small>lokal · Mac Studio M4 Max</small></h1>
+  <div class="stat">
+    <span><span id="cdot" class="dot"></span>Engine <b id="cst">…</b></span>
+    <span>GPU <b id="gpu">–</b></span>
+    <span>RAM frei <b id="mem">–</b></span>
+    <span>Queue <b id="q">0</b></span>
+  </div>
+</header>
+<main>
+<aside>
+  <div class="tabs" id="modeTabs">
+    <button data-m="t2v" class="on">Text → Video</button>
+    <button data-m="i2v">Bild → Video</button>
+    <button data-m="r2v">Referenz → Video</button>
+  </div>
+
+  <label for="prompt">Prompt (Deutsch oder Englisch)</label>
+  <textarea id="prompt" placeholder="z. B. Eine junge Ärztin geht morgens durch einen hellen Klinikflur, bleibt am Fenster stehen und lächelt leicht. Ruhige Kamerafahrt von der Seite."></textarea>
+
+  <div id="imgBox" style="display:none">
+    <label id="imgLabel">Startbild</label>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Bild auswählen">Bild hierher ziehen oder klicken<br><small id="dropHint">Erstes Bild = erster Frame</small></div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="engineRow">
+    <div><label for="engine">Modell</label><select id="engine"></select></div>
+    <div><label for="preset">Qualität</label><select id="preset"></select></div>
+  </div>
+  <div class="row3">
+    <div><label for="seconds">Dauer</label><select id="seconds"></select></div>
+    <div><label for="aspect">Format</label><select id="aspect"></select></div>
+    <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+  </div>
+  <div class="row">
+    <div><label for="seed">Seed (leer = zufällig)</label><input type="number" id="seed" placeholder="zufällig"></div>
+    <div><label for="upscale">Delivery</label><select id="upscale"><option value="1080p">1080p (Lanczos)</option><option value="4k">4K (Lanczos)</option><option value="none">Nativ</option></select></div>
+  </div>
+  <div class="chk"><input type="checkbox" id="enhance" ><span>Optionale Prompt-Optimierung über Gemini (sendet nur Text an Google; benötigt Internet)</span></div>
+  <div class="chk" id="lastWrap" style="display:none"><input type="checkbox" id="lastframe"><span>Zweites Bild als letzten Frame verwenden</span></div>
+
+  <button class="go" id="go">Video generieren</button>
+  <div class="hint" id="hint"></div>
+
+  <details>
+    <summary>Einstellungen (dauerhaft gespeichert)</summary>
+    <label for="s_out">Ausgabeordner</label><input type="text" id="s_out">
+    <div class="chk"><input type="checkbox" id="s_free"><span>Vor dem Rendern inaktive lokale LLMs schlafen legen (keine Garantie eines festen freien RAM-Werts)</span></div>
+    <div class="chk"><input type="checkbox" id="s_restore"><span>Danach nur das primäre LLM aufwecken (andere bleiben im Deep Sleep)</span></div>
+    <div class="chk"><input type="checkbox" id="s_awake"><span>Mac während des Renderns wach halten</span></div>
+    <label for="s_istr">LTX Bildtreue bei Bild → Video (0.5–1.0)</label><input type="number" id="s_istr" step="0.05" min="0.5" max="1">
+    <button class="go" style="padding:9px;font-size:13px" id="saveS">Einstellungen speichern</button>
+  </details>
+</aside>
+<section>
+  <h2>Ergebnisse</h2>
+  <div class="hint" style="margin:0 0 16px">Videos werden lokal mit Metal berechnet. Export auf 1080p/4K ist <b>hochskaliert, kein natives 4K</b>. Modellfehler bei Gesichtern, Händen und Physik bleiben möglich. <a href="/static/help.html" target="_blank" style="color:var(--acc2)">Modelle, Lizenzen &amp; Grenzen</a></div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+  <div class="empty" id="empty">Noch keine Videos. Links Prompt eingeben und generieren.</div>
+</section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+'use strict';
+let CFG, MODE='t2v', FILES=[], URLS=[], busyPoll=false;
+const $=id=>document.getElementById(id);
+const ACTIVE=new Set(['queued','running','cancelling']);
+const HINTS={
+ ltx:'<b>LTX-2.5 22B</b> · lokale Text-/Bild-zu-Video-Generierung mit Audio. Offizieller Distilled-Zweipass: 8 Steps + x2-Latent-Upscaler + 3 Steps. Maximum erhöht die generierte Auflösung, nicht bloß die Exportgröße. Laufzeit hängt stark von Auflösung und Dauer ab.',
+ wan5:'<b>Wan 2.2 TI2V 5B</b> · kompakter, vollständig lokaler Text-/Bild-zu-Video-Modus. Apache 2.0. Keine generierte Tonspur. Meist geringere Detailtreue als größere Modelle.',
+ wan14:'<b>Wan 2.2 A14B Q8</b> · zwei spezialisierte 14B-Experten für hohe/niedrige Rauschstufen; beide werden wirklich verwendet. Starke Bilddetails, langsamere Berechnung; keine Tonspur. Q8 spart Speicher, ist nicht BF16. Apache 2.0.',
+ h3:'<b>MiniMax H3</b> · EU/UK/USA/Südkorea sind von der Community-Lizenz ausgeschlossen. Ohne zusätzliche Autorisierung gesperrt. Master: 25 Steps, res_multistep, beta, kein Turbo. Technisch kann ein 8-s-Master auf diesem Mac mehrere Stunden benötigen.',
+ h3ref:'<b>MiniMax H3 Referenz</b> · vorbereitete Integration, ohne passende Zusatzlizenz gesperrt. Referenzbilder sind keine Garantie perfekter Identität. Keine Face-Restoration oder Face-Swaps.'
+};
+// All API/user strings are escaped for both text and quoted attributes before innerHTML.
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function optionList(sel, items, value){
+ sel.replaceChildren(...items.map(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;return o}));
+ if([...sel.options].some(o=>o.value===String(value)))sel.value=value;
+}
+function defaultPreset(e){return CFG.settings[e==='h3ref'?'h3_preset':`${e}_preset`]||Object.keys(CFG.engines[e].presets)[0]}
+function refresh(){
+ const eng=$('engine').value, e=CFG.engines[eng];
+ optionList($('preset'),Object.entries(e.presets).map(([k,p])=>[k,p.label]),defaultPreset(eng));
+ optionList($('seconds'),e.seconds.map(s=>[s,s+' s']),CFG.settings.default_seconds);
+ $('go').disabled=!e.available;
+ $('go').textContent=e.available?'Video generieren':(e.quality_notice?'Wegen Bildfehlern deaktiviert':eng.startsWith('h3')?'Zusatzlizenz erforderlich':'Modelldownload wird geprüft');
+ $('hint').innerHTML=HINTS[eng]+(e.quality_notice?'<p class=notice>'+esc(e.quality_notice)+'</p>':'');
+ $('lastWrap').style.display=eng==='h3'&&MODE==='i2v'?'flex':'none';
+ $('dropHint').textContent=MODE==='r2v'?'bis zu 9 Bilder':eng==='h3'?'Startbild; zweites Bild optional als letzter Frame':'Ein Startbild · Bildinhalt wird animiert';
+}
+function setMode(mode){
+ MODE=mode;
+ document.querySelectorAll('#modeTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.setAttribute('aria-pressed',b.dataset.m===mode)});
+ $('imgBox').style.display=mode==='t2v'?'none':'block';
+ $('imgLabel').textContent=mode==='r2v'?'Referenzbilder (Person / Outfit / Ort)':'Startbild';
+ const list=Object.entries(CFG.engines).filter(([,e])=>e.modes.includes(mode));
+ optionList($('engine'),list.map(([k,e])=>[k,e.label+(e.available?'':' · nicht aktiv')]),CFG.settings.default_engine);
+ optionList($('aspect'),CFG.aspects.filter(a=>mode!=='t2v'||a!=='image').map(a=>[a,a==='image'?'wie Bild':a]),mode==='t2v'?CFG.settings.default_aspect:'image');
+ refresh();drawThumbs();
+}
+function drawThumbs(){
+ URLS.forEach(u=>URL.revokeObjectURL(u));URLS=[];$('thumbs').replaceChildren();
+ FILES.forEach((f,i)=>{
+  const d=document.createElement('div'), im=document.createElement('img'), caption=document.createElement('span'), remove=document.createElement('button');
+  const u=URL.createObjectURL(f);URLS.push(u);im.src=u;im.alt=`Eingabebild ${i+1}: ${f.name}`;caption.textContent=MODE==='r2v'?`Bild ${i+1}`:i?'Ende':'Start';
+  remove.textContent='×';remove.setAttribute('aria-label',`Bild ${i+1} entfernen`);remove.style.cssText='position:absolute;right:0;top:0;border:0;border-radius:5px;cursor:pointer';
+  remove.onclick=()=>{FILES.splice(i,1);drawThumbs()};d.append(im,caption,remove);$('thumbs').append(d);
+ });
+}
+function addFiles(list){
+ const max=MODE==='r2v'?9:$('engine').value==='h3'?2:1;
+ if(FILES.length+[...list].length>max){alert(`Dieses Modell akzeptiert maximal ${max} Bild(er). Vorhandenes Bild erst entfernen.`);return}
+ const candidates=[...list];
+ if(candidates.some(f=>(!f.type.startsWith('image/')&&!/\.(jpe?g|png|webp|heic|heif|bmp|tiff?)$/i.test(f.name))||f.size>50*1024*1024)){alert('Nur Bilder bis 50 MB');return}
+ FILES.push(...candidates);
+ drawThumbs();
+}
+async function api(path,options){
+ const response=await fetch(path,options);let data;
+ try{data=await response.json()}catch{throw new Error(`HTTP ${response.status}`)}
+ if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);return data;
+}
+function fmt(s){s=Math.max(0,Math.round(s||0));return s>=3600?`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`:s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`}
+async function boot(){
+ CFG=await api('/api/config');
+ $('upscale').value=CFG.settings.delivery_upscale;$('enhance').checked=CFG.settings.enhance_prompt;
+ for(const [id,key] of [['s_free','free_memory_before_render'],['s_restore','restore_services_after'],['s_awake','keep_awake']])$(id).checked=CFG.settings[key];
+ $('s_out').value=CFG.settings.output_dir;$('s_istr').value=CFG.settings.ltx_image_strength;
+ document.querySelectorAll('#modeTabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+ $('engine').onchange=refresh;
+ $('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+ const drop=$('drop');drop.onclick=()=>$('file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+ drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};drop.ondragleave=()=>drop.classList.remove('hover');
+ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');addFiles(e.dataTransfer.files)};
+ document.querySelectorAll('.chk').forEach(d=>{const inp=d.querySelector('input'),span=d.querySelector('span');if(inp&&span){const l=document.createElement('label');l.htmlFor=inp.id;l.style.cssText='margin:0;color:inherit;font:inherit;cursor:pointer';l.append(...span.childNodes);span.replaceWith(l)}});
+ setMode('t2v');await poll();await status();setInterval(poll,3000);setInterval(status,6000);
+}
+$('go').onclick=async()=>{
+ if(!$('prompt').value.trim()){$('prompt').focus();return}
+ if(MODE!=='t2v'&&!FILES.length){alert('Bitte ein Bild hinzufügen');return}
+ const fd=new FormData();
+ for(const key of ['prompt','engine','preset','seconds','aspect','count','seed','upscale'])fd.append(key,$(key).value);
+ fd.append('enhance',$('enhance').checked?'1':'0');fd.append('use_last_frame',$('lastframe').checked?'1':'0');
+ if(MODE!=='t2v')FILES.forEach(f=>fd.append('images',f,f.name));
+ $('go').disabled=true;$('go').textContent='Wird eingereiht…';
+ try{await api('/api/generate',{method:'POST',body:fd});await poll()}catch(e){alert(e.message)}finally{refresh()}
+};
+$('saveS').onclick=async()=>{
+ const eng=$('engine').value;
+ const body={output_dir:$('s_out').value,free_memory_before_render:$('s_free').checked,restore_services_after:$('s_restore').checked,
+  keep_awake:$('s_awake').checked,ltx_image_strength:+$('s_istr').value,delivery_upscale:$('upscale').value,enhance_prompt:$('enhance').checked,
+  default_engine:eng,default_aspect:$('aspect').value,default_seconds:+$('seconds').value};
+ body[eng==='h3ref'?'h3_preset':`${eng}_preset`]=$('preset').value;
+ try{CFG.settings=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  $('saveS').textContent='Gespeichert ✓';setTimeout(()=>$('saveS').textContent='Einstellungen speichern',1600)}catch(e){alert(e.message)}
+};
+const SEEN=new Map();
+async function poll(){
+ if(busyPoll)return;busyPoll=true;
+ try{
+ const {jobs}=await api('/api/jobs');$('empty').style.display=jobs.length?'none':'block';
+ const grid=$('grid'),ids=new Set(jobs.map(j=>j.id));[...grid.children].forEach(c=>{if(!ids.has(c.dataset.id))c.remove()});
+ for(const [idx,j] of jobs.entries()){
+  let card=grid.querySelector(`[data-id="${j.id}"]`);
+  const elapsed=Date.now()/1000-(j.started||j.created);
+  const key=JSON.stringify([j.status,j.phase,j.progress,j.step,j.output,j.error,j.visual_review,j.status==='running'?Math.floor(elapsed/5):0]);
+  if(card&&SEEN.get(j.id)===key)continue;SEEN.set(j.id,key);
+  const phase=esc(j.phase), step=j.step?` · ${esc(j.step)}`:'',m=j.meta||{};
+  const media=j.status==='done'?`<video src="/media/${j.id}/video" controls playsinline preload="metadata" poster="/media/${j.id}/thumb" aria-label="Generiertes Video"></video>`:
+   `<div class="ph"><span>${j.status==='error'?'Fehler':phase}${step}</span>${ACTIVE.has(j.status)?`<div class="bar" role="progressbar" aria-label="Renderfortschritt" aria-valuenow="${Math.round((j.progress||0)*100)}"><i style="width:${Math.round((j.progress||0)*100)}%"></i></div><span>${fmt(elapsed)}</span>`:''}</div>`;
+  const tags=[['Status',j.status],[null,CFG.engines[j.engine]?.label||j.engine],[null,j.preset],[null,`${j.seconds} s angefragt`],[null,`Seed ${j.seed}`]];
+  if(m.width)tags.push([null,`${m.width}×${m.height} generiert`]);
+  const stream=j.probe?.streams?.find(s=>s.codec_type==='video');
+  if(stream)tags.push([null,`${stream.width}×${stream.height} Export`]);
+  if(j.probe?.format?.duration)tags.push([null,`${Number(j.probe.format.duration).toFixed(3)} s tatsächlich`]);
+  if(j.duration_s)tags.push([null,fmt(j.duration_s)]);
+  const tagHTML=tags.map(([label,value])=>`<span class="tag">${esc(label?`${label}: ${value}`:value)}</span>`).join('');
+  const html=`${media}<div class="meta"><div class="p" title="${esc(j.final_prompt||j.prompt)}">${esc(j.prompt)}</div><div class="tags">${tagHTML}</div>
+   ${j.error?`<div class="err">${esc(j.error)}</div>`:''}${j.status==='done'?`<small class="${j.visual_review?.verdict==='rejected'?'err':''}">KI-generiert · ${esc(j.visual_review?.verdict==='rejected'?'Visuell abgelehnt':j.visual_review?.verdict==='limited'?'Mit Einschränkungen geprüft':'Visuelle Prüfung erforderlich')}</small>${j.visual_review?.reason?`<small>${esc(j.visual_review.reason)}</small>`:''}`:''}
+   <div class="acts">${j.status==='done'?'<button data-a="reveal">Im Finder</button><button data-a="native">Nativ</button>':''}
+   ${ACTIVE.has(j.status)?'<button data-a="cancel">Abbrechen</button>':''}<button data-a="reuse">Prompt/Seed</button>${!ACTIVE.has(j.status)?'<button data-a="del">Entfernen</button>':''}</div>
+   <details><summary>Prompt, Parameter &amp; Protokoll</summary><pre style="white-space:pre-wrap;font-size:11px;overflow-wrap:anywhere">${esc(j.final_prompt||j.prompt)}\n\n${esc(JSON.stringify(m,null,2))}\n${esc((j.log||[]).join('\n'))}</pre></details></div>`;
+  if(!card){card=document.createElement('article');card.className='card';card.dataset.id=j.id;grid.insertBefore(card,grid.children[idx]||null)}
+  if(j.status==='done'&&card.dataset.done===j.output&&card.dataset.review===JSON.stringify(j.visual_review))continue;
+  const detailsOpen=card.querySelector("details")?.open;
+  card.innerHTML=html;if(detailsOpen)card.querySelector("details").open=true;if(j.status==='done'){card.dataset.done=j.output;card.dataset.review=JSON.stringify(j.visual_review)}
+  card.querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{
+   const a=b.dataset.a;
+   if(a==='reveal')await api(`/api/jobs/${j.id}/reveal`,{method:'POST'});
+   if(a==='native')window.open(`/media/${j.id}/native`);
+   if(a==='cancel')await api(`/api/jobs/${j.id}/cancel`,{method:'POST'});
+   if(a==='del'){await api(`/api/jobs/${j.id}`,{method:'DELETE'});card.remove()}
+   if(a==='reuse'){$('prompt').value=j.prompt;$('seed').value=j.seed;setMode(j.engine==='h3ref'?'r2v':j.images?.length?'i2v':'t2v');$('engine').value=j.engine;refresh();$('preset').value=j.preset;$('seconds').value=j.seconds;if(j.images?.length)alert('Bitte das Eingabebild erneut auswählen; es wird nicht stillschweigend ersetzt.')}
+   await poll();
+  }catch(e){alert(e.message)}});
+ }
+ }catch(e){$('empty').textContent=`Verbindung unterbrochen: ${e.message}`}finally{busyPoll=false}
+}
+async function status(){try{const s=await api('/api/status');$('cdot').classList.toggle('on',s.comfy);$('cst').textContent=s.current?'rechnet':s.comfy?'bereit':'bei Bedarf';$('gpu').textContent=s.gpu==null?'–':s.gpu+'%';$('mem').textContent=s.mem_free_pct==null?'–':s.mem_free_pct+'%';$('mem').title=s.swap;$('q').textContent=s.queue+(s.current?' +1':'');const latest=await api('/api/config');const eng=$('engine').value;const changed=CFG.engines[eng].available!==latest.engines[eng].available;CFG.engines=latest.engines;if(changed)refresh()}catch{$('cst').textContent='offline'}}
+boot().catch(e=>{$('empty').textContent=e.message;console.error(e)});

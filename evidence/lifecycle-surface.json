@@ -1,0 +1,57 @@
+{
+  "status": "passed",
+  "at": 1792823286.8440928,
+  "events": [
+    {
+      "name": "submitted",
+      "at": 1792823289.869418,
+      "data": {
+        "job": "bd8ddbd5a24e",
+        "prompt_id": "ae56fda1-9c93-4f34-8791-34e2dae6542b"
+      }
+    },
+    {
+      "name": "restart_preserved_job_on_disk",
+      "at": 1792823292.8854961,
+      "data": {
+        "status": "running",
+        "prompt_id": "ae56fda1-9c93-4f34-8791-34e2dae6542b"
+      }
+    },
+    {
+      "name": "adopted_same_prompt_id",
+      "at": 1792823294.058012,
+      "data": {
+        "prompt_id": "ae56fda1-9c93-4f34-8791-34e2dae6542b",
+        "phase": "Vorhandener Render nach App-Neustart wiedergefunden"
+      }
+    },
+    {
+      "name": "targeted_cancel_requested",
+      "at": 1792823294.062183,
+      "data": {
+        "status": "cancelling"
+      }
+    },
+    {
+      "name": "cancel_confirmed",
+      "at": 1792823306.0961258,
+      "data": {
+        "status": "cancelled",
+        "own_prompt_in_queue": false
+      }
+    },
+    {
+      "name": "worker_survived_recovery_cancel",
+      "at": 1792823306.116993,
+      "data": {
+        "second_job": "aa3741802368",
+        "status": "cancelled"
+      }
+    }
+  ],
+  "job_id": "bd8ddbd5a24e",
+  "prompt_id": "ae56fda1-9c93-4f34-8791-34e2dae6542b",
+  "second_job_id": "aa3741802368",
+  "finished": 1792823306.11838
+}

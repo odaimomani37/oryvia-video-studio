@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+*.tmp
+*.aria2
+*.log
+uploads/
+build/
+*.download.log

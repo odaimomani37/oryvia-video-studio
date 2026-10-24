@@ -1,0 +1,836 @@
+#!/usr/bin/env python3
+"""Oryvia Video Studio - local AI video generation backend (Mac Studio M4 Max).
+
+Serves the web UI and a job API on http://127.0.0.1:8890 and drives the local
+ComfyUI engine (LTX-2.5 22B / MiniMax H3) with hardware-max settings.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+import aiohttp
+from aiohttp import web
+from PIL import Image, ImageOps
+import pillow_heif
+pillow_heif.register_heif_opener()
+
+sys.path.insert(0, str(Path(__file__).parent))
+import workflows as W  # noqa: E402
+import policy as P
+import hardware as HW
+
+APP_NAME = "Oryvia Video Studio"
+PORT = int(os.environ.get("OVS_PORT", "8890"))
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+SUPPORT = Path.home() / "Library/Application Support/OryviaVideoStudio"
+SETTINGS_FILE = SUPPORT / "settings.json"
+JOBS_FILE = SUPPORT / "jobs.json"
+LOG_FILE = SUPPORT / "studio.log"
+COMFY_DIR = Path("/Users/oryvia/Documents/comfy/ComfyUI")
+COMFY = os.environ.get("COMFY_HOST", "http://127.0.0.1:8188")
+LLM_URL = "http://127.0.0.1:8318/v1/chat/completions"  # strict: same model, no fallback
+
+DEFAULT_SETTINGS = {
+    "output_dir": str(Path.home() / "Movies/Oryvia Video Studio"),
+    "default_engine": "ltx",
+    "ltx_preset": "max",
+    "wan5_preset": "high",
+    "wan14_preset": "max",
+    "h3_preset": "master",
+    "default_seconds": 5,
+    "default_aspect": "16:9",
+    "enhance_prompt": False,  # offline by default; explicit opt-in sends TEXT to Gemini
+    "enhancer_model": "gemini-3.8-flash-high",
+    "free_memory_before_render": True,   # deep-sleep vMLX + unload Ollama (frees ~60 GB)
+    "restore_services_after": False,  # leave LLMs asleep; never reload several large models
+    "delivery_upscale": "1080p",          # none | 1080p | 4k  (Lanczos, CRF 14, no face alteration)
+    "keep_awake": True,
+    "ltx_image_strength": 1.0,
+}
+
+SUPPORT.mkdir(parents=True, exist_ok=True)
+if __name__ == "__main__":
+    import fcntl
+    _server_lock = (SUPPORT / "backend.lock").open("w")
+    try:
+        fcntl.flock(_server_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("Oryvia Video Studio backend is already running")
+
+
+def log(msg: str):
+    line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}"
+    print(line, flush=True)
+    with LOG_FILE.open("a") as f:
+        f.write(line + "\n")
+
+
+def load_settings() -> dict:
+    s = dict(DEFAULT_SETTINGS)
+    if SETTINGS_FILE.exists():
+        try:
+            s.update(json.loads(SETTINGS_FILE.read_text()))
+        except Exception:
+            pass
+    return s
+
+
+def save_settings(s: dict):
+    tmp = SETTINGS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(s, indent=2, ensure_ascii=False))
+    tmp.replace(SETTINGS_FILE)
+
+
+SETTINGS = load_settings()
+if __name__ == "__main__":
+    save_settings(SETTINGS)
+
+# ------------------------------------------------------------------ jobs
+JOBS: dict[str, dict] = {}
+if JOBS_FILE.exists():
+    try:
+        JOBS = {j["id"]: j for j in json.loads(JOBS_FILE.read_text())}
+        for j in JOBS.values():
+            if j["status"] in ("queued", "running", "cancelling"):
+                j["_resume"] = True
+    except Exception:
+        JOBS = {}
+QUEUE: asyncio.Queue | None = None
+CURRENT: dict = {"job": None, "prompt_id": None}
+SHUTTING_DOWN = False
+
+
+def persist_jobs():
+    tmp = JOBS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(P.serializable_jobs(JOBS.values()), indent=1, ensure_ascii=False))
+    tmp.replace(JOBS_FILE)
+
+
+def public(j: dict) -> dict:
+    return {k: v for k, v in j.items() if not k.startswith("_")}
+
+
+# ------------------------------------------------------------------ runtime helpers
+http_json = HW.request
+comfy_alive = HW.alive
+
+
+# ------------------------------------------------------------------ prompt enhancer
+ENH_SYSTEM = {
+    "ltx": (
+        "You rewrite user video ideas into a single production prompt for the LTX-2.5 video model. "
+        "Output ONE flowing English paragraph (90-170 words), present tense, chronological, no lists, no headings. "
+        "Describe: subject and appearance, the one main action and a subtle secondary action, natural body mechanics, "
+        "facial micro-expressions, physically motivated light source and direction, lens/framing (e.g. 35mm medium shot), "
+        "ONE dominant camera movement, environment details, and the sound (ambience, foley, any spoken line in quotes). "
+        "Aim for footage that looks filmed by a real camera: real skin texture with pores, natural motion blur, no beauty filter. "
+        "Never use hype words (cinematic, 8K, 4K, masterpiece, ultra realistic, hyperrealistic, best quality). "
+        "If an input image is mentioned, keep the person/scene from the image exactly as is and only describe motion and camera. "
+        "Keep any user-specified content; do not add people that were not requested. Output only the prompt."
+    ),
+    "h3": (
+        "You rewrite user video ideas into a MiniMax H3 prompt. Output English in exactly this structure:\n"
+        "<one-paragraph shot description: subject, one main action + one subtle secondary action, natural micro-motion "
+        "(breathing, irregular blinking, eye saccades), real skin with pores (no beauty filter), physically motivated light "
+        "with named source and direction, 35-85mm lens perspective, ONE dominant physical camera movement, environment>\n\n"
+        "overall_soundscape: <diegetic ambience, foley, dialogue in quotes if any>\n\n"
+        "non_diegetic_music: <music or N/A>\n\n"
+        "Optionally split into [Shot 1] / [Shot 2] with timestamps only if the user clearly asks for cuts. "
+        "Never use hype words (cinematic, 8K, 4K, masterpiece, ultra realistic, hyperrealistic). "
+        "If an input/first-frame image is used, keep the identity and scene of the image fully preserved and only describe motion. "
+        "Output only the prompt."
+    ),
+}
+ENH_SYSTEM["wan5"] = ENH_SYSTEM["ltx"]
+ENH_SYSTEM["wan14"] = ENH_SYSTEM["ltx"]
+ENH_SYSTEM["h3ref"] = ENH_SYSTEM["h3"] + (
+    " Reference images are attached as <Picture 1>, <Picture 2>, ... Begin with a line "
+    "'<Subject 1> = the exact person appearing in <Picture 1>, fully preserved identity (face geometry, eyes, nose, lips, jawline, skin tone, hairline), no beautification.' "
+    "and refer to <Subject 1> in the description. If more pictures exist, say what each controls (clothing, location)."
+)
+
+
+async def enhance(session, prompt: str, engine: str, has_image: bool, seconds: float) -> str:
+    user = f"Video idea (any language): {prompt}\nDuration: {seconds:g} seconds."
+    if has_image:
+        user += "\nAn input image is provided and must be preserved exactly."
+    body = {"model": SETTINGS["enhancer_model"], "temperature": 0.6, "max_tokens": 900,
+            "messages": [{"role": "system", "content": ENH_SYSTEM[engine]}, {"role": "user", "content": user}]}
+    key = os.environ.get("CLIPROXY_API_KEY") or _env_key()
+    st, r = await http_json(session, "POST", LLM_URL, json=body, headers={"Authorization": f"Bearer {key}"},
+                            timeout=aiohttp.ClientTimeout(total=120))
+    if st != 200:
+        raise RuntimeError(f"Enhancer HTTP {st}: {str(r)[:200]}")
+    text = r["choices"][0]["message"]["content"].strip().strip("`").strip()
+    if not text:
+        raise RuntimeError("Leere Antwort des Prompt-Optimierers")
+    return text
+
+
+def _env_key() -> str:
+    envf = Path.home() / ".hermes/.env"
+    if envf.exists():
+        for line in envf.read_text().splitlines():
+            if line.startswith("CLIPROXY_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"')
+    return ""
+
+
+# ------------------------------------------------------------------ runner
+async def upload_image(session, path: Path) -> str:
+    data = aiohttp.FormData()
+    data.add_field("image", path.read_bytes(), filename=path.name, content_type="image/png")
+    data.add_field("overwrite", "true")
+    st, r = await http_json(session, "POST", f"{COMFY}/upload/image", data=data)
+    if st != 200:
+        raise RuntimeError(f"Upload fehlgeschlagen: {r}")
+    return r["name"] if not r.get("subfolder") else f'{r["subfolder"]}/{r["name"]}'
+
+
+def ffprobe(path: Path, count_frames: bool = False) -> dict:
+    command = ["ffprobe", "-v", "error"]
+    if count_frames:
+        command.append("-count_frames")
+    command += ["-show_entries", "stream=codec_type,width,height,nb_frames,nb_read_frames,r_frame_rate:format=duration",
+                "-of", "json", str(path)]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=300)
+    if result.returncode:
+        raise RuntimeError(f"Videometadaten nicht lesbar: {result.stderr[-300:]}")
+    return json.loads(result.stdout or "{}")
+
+
+def has_video_frames(path: Path, probe: dict) -> bool:
+    def known_count(data):
+        for stream in data.get("streams", []):
+            if stream.get("codec_type") != "video" or not stream.get("width") or not stream.get("height"):
+                continue
+            for name in ("nb_frames", "nb_read_frames"):
+                try:
+                    if int(stream.get(name, 0)) > 1:
+                        return True
+                except (TypeError, ValueError):
+                    continue
+        return False
+    return known_count(probe) or known_count(ffprobe(path, count_frames=True))
+
+
+def postprocess(src: Path, job: dict) -> Path:
+    outdir = Path(job.get("settings", SETTINGS)["output_dir"]).expanduser()
+    outdir.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    base = f"{stamp}_{job['engine']}_{job['id'][:6]}"
+    native = outdir / f"{base}_native.mp4"
+    shutil.copy2(src, native)
+    final = native
+    target = job.get("upscale") or SETTINGS["delivery_upscale"]
+    info = ffprobe(native)
+    v = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"), {})
+    w, h = v.get("width", 0), v.get("height", 0)
+    long_target = {"1080p": 1920, "4k": 3840}.get(target)
+    if long_target:
+        up = outdir / f"{base}_{target}.mp4"
+        aspect = job.get("aspect", "16:9")
+        if aspect == "image":
+            ar = w / h
+        else:
+            aa, bb = map(float, aspect.split(":"))
+            ar = aa / bb
+        # Fit into a real 1080p/4K canvas of the requested aspect, never stretch faces.
+        short_target = 1080 if target == "1080p" else 2160
+        factor = min(long_target / max(ar, 1), short_target / min(ar, 1))
+        ow, oh = round(ar * factor / 2) * 2, round(factor / 2) * 2
+        vf = (f"scale={ow}:{oh}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,"
+              f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2,setsar=1")
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(native), "-vf", vf,
+               "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-profile:v", "high", "-pix_fmt", "yuv420p",
+               "-threads", "0", "-c:a", "copy", "-movflags", "+faststart", str(up)]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+        if r.returncode == 0:
+            final = up
+        else:
+            raise RuntimeError(f"Export fehlgeschlagen; Original bleibt erhalten: {r.stderr[-300:]}")
+    thumb = outdir / ".thumbs" / f"{base}.jpg"
+    thumb.parent.mkdir(exist_ok=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(final), "-frames:v", "1",
+                    "-vf", "scale=480:-2", str(thumb)], capture_output=True, check=True, timeout=60)
+    job["native"] = str(native)
+    job["thumb"] = str(thumb)
+    job["probe"] = ffprobe(final)
+    if not has_video_frames(final, job["probe"]):
+        raise RuntimeError("Export enthält keinen gültigen Videostream")
+    decoded = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(final), "-f", "null", "-"],
+                             capture_output=True, text=True, timeout=600)
+    if decoded.returncode:
+        raise RuntimeError(f"Video-Decodetest fehlgeschlagen: {decoded.stderr[-300:]}")
+    job["decode_verified"] = True
+    job["visual_review"] = "Noch manuell prüfen: Gesicht, Hände, Bewegung, zeitliche Konsistenz"
+    return final
+
+
+async def run_job(job: dict):
+    s = job.get("settings", dict(SETTINGS))
+    job["status"] = "running"
+    job.setdefault("started", time.time())
+    job["progress"] = 0.0
+    persist_jobs()
+    restore = None
+    caf = None
+    suspended = False
+    async with aiohttp.ClientSession() as session:
+        try:
+            if job.get("engine", "").startswith("h3") and not P.h3_authorized():
+                raise RuntimeError(P.H3_NOTICE)
+            if s["keep_awake"]:
+                caf = subprocess.Popen(["caffeinate", "-dimsu", "-w", str(os.getpid())])
+            # 1) prompt enhancement (before freeing memory - enhancer is remote/local proxy)
+            prompt = job["prompt"]
+            has_img = bool(job.get("images"))
+            if job.get("enhance"):
+                job["phase"] = "Prompt wird optimiert"
+                try:
+                    prompt = await enhance(session, prompt, job["engine"], has_img, job["seconds"])
+                    job["log"].append("Prompt optimiert")
+                except Exception as e:
+                    job["log"].append(f"Prompt-Optimierung übersprungen: {e}")
+            if has_img:
+                prompt += (" Preserve the exact source subject and facial geometry, age, skin texture, hairline, body proportions, "
+                           "clothing and scene unless the prompt explicitly changes a non-identity element. "
+                           "No face replacement, beautification, face restoration or identity drift. "
+                           "Natural breathing, irregular blinking, coherent organic movement. One continuous shot, no loops.")
+            job["final_prompt"] = prompt
+            # 2) Wait before touching resources; never interrupt unrelated ComfyUI jobs.
+            job["phase"] = "Engine startet"
+            await HW.ensure_comfy(session)
+            await HW.wait_idle(session, job)
+            if s["free_memory_before_render"]:
+                job["phase"] = "Unified Memory wird freigegeben"
+                restore = await HW.acquire_memory(session, job)
+            # 3) inputs
+            names, size = [], None
+            for p in job.get("images", []):
+                names.append(await upload_image(session, Path(p)))
+                if size is None:
+                    with Image.open(p) as im:
+                        size = im.size
+            seed = job["seed"]
+            eng = job["engine"]
+            prefix = f"OVS/{job['id'][:8]}"
+            if eng == "ltx":
+                wf, meta = W.build_ltx(prompt, seconds=int(job["seconds"]), preset=job["preset"], aspect=job["aspect"],
+                                       seed=seed, image_name=names[0] if names else None, image_size=size,
+                                       image_strength=float(s["ltx_image_strength"]), prefix=prefix)
+            elif eng in ("wan5", "wan14"):
+                builder = W.build_wan5 if eng == "wan5" else W.build_wan14
+                wf, meta = builder(prompt, seconds=job["seconds"], preset=job["preset"], aspect=job["aspect"], seed=seed,
+                                   image_name=names[0] if names else None, image_size=size, prefix=prefix)
+            elif eng == "h3":
+                wf, meta = W.build_h3(prompt, seconds=job["seconds"], preset=job["preset"], aspect=job["aspect"], seed=seed,
+                                      first_frame=names[0] if names else None,
+                                      last_frame=names[1] if len(names) > 1 and job.get("use_last_frame") else None,
+                                      image_size=size, prefix=prefix)
+            elif eng == "h3ref":
+                if not names:
+                    raise RuntimeError("Referenz-Modus braucht mindestens ein Referenzbild")
+                wf, meta = W.build_h3_ref(prompt, seconds=job["seconds"], preset=job["preset"], aspect=job["aspect"],
+                                          seed=seed, ref_images=names, image_size=size, prefix=prefix)
+            else:
+                raise RuntimeError(f"Unbekannte Engine {eng}")
+            job["meta"] = meta
+            (SUPPORT / "workflows").mkdir(exist_ok=True)
+            (SUPPORT / "workflows" / f"{job["id"]}.json").write_text(json.dumps(wf, indent=1))
+            job["_wf"] = wf
+            if job.get("cancel_requested"):
+                raise asyncio.CancelledError()
+            # 4) queue + track
+            client_id = uuid.uuid4().hex
+            job["submission_started"] = time.time()
+            persist_jobs()
+            st, r = await http_json(session, "POST", f"{COMFY}/prompt", json={"prompt": wf, "client_id": client_id})
+            if st != 200 or not isinstance(r, dict) or r.get("node_errors"):
+                raise RuntimeError(f"Workflow abgelehnt: {json.dumps(r)[:800]}")
+            pid = r["prompt_id"]
+            CURRENT["prompt_id"] = pid
+            job["prompt_id"] = pid
+            job["phase"] = "Rendering"
+            persist_jobs()
+            log(f"job {job['id']} queued prompt {pid} {meta}")
+            out_file = await track(session, pid, client_id, job)
+            job["phase"] = "Finalisierung (Lanczos-Delivery, Thumbnail)"
+            final = await asyncio.to_thread(postprocess, out_file, job)
+            if job.get("cancel_requested"):
+                raise asyncio.CancelledError()
+            job["output"] = str(final)
+            job["status"] = "done"
+            job["progress"] = 1.0
+            job["phase"] = "Fertig"
+        except asyncio.CancelledError:
+            suspended = SHUTTING_DOWN and not job.get("cancel_requested")
+            if suspended:
+                job["phase"] = "App beendet; vorhandener Render wird beim nächsten Start übernommen"
+            else:
+                job["status"] = "cancelled"
+                job["phase"] = "Abgebrochen"
+        except Exception as e:
+            job["status"] = "error"
+            job["error"] = str(e)
+            job["phase"] = "Fehler"
+            log(f"job {job['id']} error: {e}")
+        finally:
+            if not suspended:
+                job["finished"] = time.time()
+                job["duration_s"] = round(job["finished"] - job["started"])
+            CURRENT["prompt_id"] = None
+            if caf:
+                caf.terminate()
+            job.pop("_task", None)
+            job.pop("_wf", None)
+            if not suspended and (QUEUE is None or QUEUE.empty()) and restore:
+                try:
+                    await HW.release_memory(session, s["restore_services_after"], job)
+                except Exception as exc:
+                    job["log"].append(f"Ressourcenfreigabe: {exc}")
+            persist_jobs()
+            if job.get("output"):
+                Path(job["output"]).with_suffix(".json").write_text(json.dumps(public(job), ensure_ascii=False, indent=2))
+            log(f"job {job['id']} -> {job['status']} in {job.get('duration_s')}s")
+
+
+async def track(session, pid: str, client_id: str, job: dict) -> Path:
+    """Follow ComfyUI websocket progress; fall back to /history polling."""
+    nodes_total = len(job.get("_wf", {})) or 30
+    done_nodes = set()
+    deadline = time.monotonic() + 43200
+    missing_checks = 0
+
+    async def poll_history():
+        nonlocal missing_checks
+        if time.monotonic() > deadline:
+            raise RuntimeError("Beobachtung nach 12 Stunden beendet; ComfyUI-Job wurde NICHT erneut eingereiht")
+        if job.get("cancel_requested"):
+            _, q = await http_json(session, "GET", f"{COMFY}/queue")
+            if not any(item[1] == pid for item in q.get("queue_running", []) + q.get("queue_pending", [])):
+                raise asyncio.CancelledError()
+        st, h = await http_json(session, "GET", f"{COMFY}/history/{pid}")
+        if st == 200 and pid in h:
+            stt = h[pid].get("status", {})
+            if job.get("cancel_requested"):
+                raise asyncio.CancelledError()
+            missing_checks = 0
+            if any(m[0] == "execution_interrupted" for m in stt.get("messages", [])):
+                raise asyncio.CancelledError()
+            if stt.get("status_str") == "error":
+                msgs = [m for m in stt.get("messages", []) if m[0] == "execution_error"]
+                raise RuntimeError(f"ComfyUI-Fehler: {json.dumps(msgs)[:900]}")
+            if stt.get("completed"):
+                for out in h[pid]["outputs"].values():
+                    for k in ("videos", "images", "gifs"):
+                        for f in out.get(k, []):
+                            p = COMFY_DIR / "output" / f.get("subfolder", "") / f["filename"]
+                            if p.suffix.lower() in (".mp4", ".webm", ".mov") and p.exists():
+                                return p
+                raise RuntimeError("Render fertig, aber keine Videodatei gefunden")
+        elif st == 200:
+            qst, queue = await http_json(session, "GET", f"{COMFY}/queue")
+            if qst != 200:
+                raise RuntimeError("ComfyUI Queue nicht erreichbar; kein erneuter Render gestartet")
+            known = any(item[1] == pid for item in queue.get("queue_running", []) + queue.get("queue_pending", []))
+            missing_checks = 0 if known else missing_checks + 1
+            if missing_checks >= 2:
+                raise RuntimeError("Render nicht mehr in ComfyUI-Verlauf oder Queue auffindbar; keine automatische Wiederholung")
+        else:
+            raise RuntimeError(f"ComfyUI-Verlauf nicht erreichbar: HTTP {st}")
+        return None
+
+    existing = await poll_history()
+    if existing:
+        return existing
+    last_history_check = time.monotonic()
+    ws_url = COMFY.replace("http", "ws") + f"/ws?clientId={client_id}"
+    try:
+        async with session.ws_connect(ws_url, heartbeat=20) as ws:
+            while True:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("12-Stunden-Beobachtungslimit; laufender Render bleibt erhalten")
+                try:
+                    msg = await ws.receive(timeout=10)
+                except asyncio.TimeoutError:
+                    r = await poll_history()
+                    if r:
+                        return r
+                    continue
+                if time.monotonic() - last_history_check > 10:
+                    found = await poll_history()
+                    last_history_check = time.monotonic()
+                    if found:
+                        return found
+                if msg.type != aiohttp.WSMsgType.TEXT:
+                    if msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                        break
+                    continue
+                d = json.loads(msg.data)
+                t, data = d.get("type"), d.get("data", {})
+                if data.get("prompt_id") not in (None, pid):
+                    continue
+                if t == "progress":
+                    v, m = data.get("value", 0), data.get("max", 1)
+                    node = data.get("node")
+                    job["step"] = f"{v}/{m}"
+                    job["node"] = node
+                    job["progress"] = round(min(0.97, (len(done_nodes) + v / max(m, 1)) / max(nodes_total or 1, 1)), 3) if nodes_total else round(v / max(m, 1), 3)
+                elif t == "executing":
+                    if data.get("node") is None:
+                        r = await poll_history()
+                        if r:
+                            return r
+                    else:
+                        job["node"] = data["node"]
+                        done_nodes.add(data["node"])
+                        job["phase"] = "Rendering · " + job.get("_wf", {}).get(data["node"], {}).get("class_type", "Verarbeitung")
+                elif t == "execution_interrupted":
+                    raise asyncio.CancelledError()
+                elif t == "execution_error":
+                    raise RuntimeError(f"ComfyUI-Fehler: {data.get('exception_message','')[:600]} @ {data.get('node_type')}")
+                elif t == "execution_success":
+                    r = await poll_history()
+                    if r:
+                        return r
+    except RuntimeError:
+        raise
+    except Exception as e:
+        job["log"].append(f"WebSocket getrennt ({e}); Polling")
+    while True:
+        await asyncio.sleep(5)
+        r = await poll_history()
+        if r:
+            return r
+
+
+async def worker():
+    while True:
+        jid = await QUEUE.get()
+        job = JOBS.get(jid)
+        if not job or job["status"] != "queued":
+            QUEUE.task_done()
+            continue
+        CURRENT["job"] = jid
+        task = asyncio.create_task(run_job(job))
+        job["_task"] = task
+        try:
+            await task
+        except asyncio.CancelledError:
+            if SHUTTING_DOWN:
+                return
+        except Exception as exc:
+            log(f"Auftrag {jid}: Workerfehler {exc}")
+            job["status"], job["error"] = "error", str(exc)
+            persist_jobs()
+        if SHUTTING_DOWN:
+            return
+        CURRENT["job"] = None
+        QUEUE.task_done()
+
+
+# ------------------------------------------------------------------ HTTP API
+async def api_config(req):
+    return web.json_response({"app": APP_NAME, "settings": SETTINGS, "engines": P.engines(),
+                              "aspects": P.ASPECTS, "privacy": "Offline by default. Optional enhancer sends text only to Google."})
+
+
+async def api_settings(req):
+    try:
+        updated = P.validate_settings(await req.json(), SETTINGS)
+    except (ValueError, TypeError) as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    SETTINGS.update(updated)
+    save_settings(SETTINGS)
+    return web.json_response(SETTINGS)
+
+
+async def api_generate(req):
+    reader = await req.multipart()
+    fields, images = {}, []
+    updir = SUPPORT / "uploads"
+    updir.mkdir(exist_ok=True)
+    async for part in reader:
+        if part.filename:
+            if len(images) >= 9:
+                return web.json_response({"error": "Maximal 9 Bilder"}, status=400)
+            data = await part.read(decode=False)
+            if len(data) > 50 * 1024 * 1024:
+                return web.json_response({"error": "Bild größer als 50 MB"}, status=413)
+            if not data:
+                continue
+            p = updir / f"{uuid.uuid4().hex[:10]}_{Path(part.filename).name}"
+            p.write_bytes(data)
+            try:  # normalise to PNG (HEIC/WebP etc.), keep full resolution
+                with Image.open(p) as im:
+                    im = ImageOps.exif_transpose(im).convert("RGB")
+                    png = p.with_suffix(".png")
+                    im.save(png)
+                if png != p:
+                    p.unlink()
+                p = png
+            except Exception:
+                p.unlink(missing_ok=True)
+                return web.json_response({"error": f"Bild nicht lesbar: {part.filename}"}, status=400)
+            images.append(str(p))
+        else:
+            fields[part.name] = (await part.text()).strip()
+    try:
+        cfg = P.validate_generation(fields, images, SETTINGS)
+    except ValueError as exc:
+        for name in images:
+            Path(name).unlink(missing_ok=True)
+        return web.json_response({"error": str(exc)}, status=400)
+    created = []
+    count = cfg.pop("count")
+    seed = cfg["seed"]
+    for i in range(count):
+        jid = uuid.uuid4().hex[:12]
+        job = {**cfg, "seed": seed + i * 1009, "id": jid, "created": time.time(),
+               "status": "queued", "phase": "In Warteschlange", "progress": 0.0, "log": [],
+               "settings": dict(SETTINGS)}
+        JOBS[jid] = job
+        await QUEUE.put(jid)
+        created.append(public(job))
+    persist_jobs()
+    return web.json_response({"jobs": created})
+
+
+async def api_jobs(req):
+    jobs = sorted((public(j) for j in JOBS.values()), key=lambda j: -j["created"])[:200]
+    return web.json_response({"jobs": jobs, "current": CURRENT["job"]})
+
+
+async def api_job(req):
+    j = JOBS.get(req.match_info["id"])
+    return web.json_response(public(j)) if j else web.json_response({"error": "not found"}, status=404)
+
+
+async def api_cancel(req):
+    j = JOBS.get(req.match_info["id"])
+    if not j:
+        return web.json_response({"error": "not found"}, status=404)
+    if j["status"] == "queued":
+        j["status"], j["phase"] = "cancelled", "Abgebrochen"
+    elif j["status"] == "running":
+        j["cancel_requested"] = True
+        pid = j.get("prompt_id")
+        if pid:
+            # Targeted only: absent prompt_id would globally interrupt somebody else's job.
+            async with aiohttp.ClientSession() as session:
+                await http_json(session, "POST", f"{COMFY}/queue", json={"delete": [pid]})
+                await http_json(session, "POST", f"{COMFY}/interrupt", json={"prompt_id": pid})
+            j["status"], j["phase"] = "cancelling", "Render wird abgebrochen"
+        else:
+            j["status"], j["phase"] = "cancelling", "Wird abgebrochen"
+            task = j.get("_task")
+            if task:
+                task.cancel()
+            else:
+                j["status"], j["phase"] = "cancelled", "Abgebrochen"
+    persist_jobs()
+    return web.json_response(public(j))
+
+
+async def api_delete(req):
+    jid = req.match_info["id"]
+    j = JOBS.get(jid)
+    if j and not P.can_delete(j):
+        return web.json_response({"error": "Aktive Aufträge erst abbrechen"}, status=409)
+    j = JOBS.pop(jid, None)
+    persist_jobs()
+    return web.json_response({"deleted": bool(j), "files_preserved": True})
+
+
+async def api_review(req):
+    job = JOBS.get(req.match_info["id"])
+    if not job or not P.can_delete(job):
+        return web.json_response({"error": "Nur abgeschlossene Aufträge prüfbar"}, status=409)
+    body = await req.json()
+    if body.get("verdict") not in ("accepted", "rejected", "limited") or not isinstance(body.get("reason"), str):
+        return web.json_response({"error": "Prüfurteil und Begründung fehlen"}, status=400)
+    job["visual_review"] = {"verdict": body["verdict"], "reason": body["reason"][:3000], "at": time.time()}
+    persist_jobs()
+    if job.get("output"):
+        Path(job["output"]).with_suffix(".json").write_text(json.dumps(public(job), ensure_ascii=False, indent=2))
+    return web.json_response(public(job))
+
+
+async def api_reexport(req):
+    job = JOBS.get(req.match_info["id"])
+    if not job or job["status"] != "done" or not job.get("native"):
+        return web.json_response({"error": "Nur fertige Aufträge mit Originaldatei"}, status=409)
+    if job.get("_exporting"):
+        return web.json_response({"error": "Export läuft bereits"}, status=409)
+    job["_exporting"] = True
+    try:
+        job["output"] = str(await asyncio.to_thread(postprocess, Path(job["native"]), job))
+        persist_jobs()
+        Path(job["output"]).with_suffix(".json").write_text(json.dumps(public(job), ensure_ascii=False, indent=2))
+        return web.json_response(public(job))
+    finally:
+        job.pop("_exporting", None)
+
+
+async def api_status(req):
+    async with aiohttp.ClientSession() as session:
+        up = await comfy_alive(session)
+    data = await asyncio.to_thread(HW.telemetry)
+    return web.json_response({**data, "comfy": up, "queue": QUEUE.qsize() if QUEUE else 0,
+                              "current": CURRENT["job"]})
+
+
+async def media(req):
+    jid, kind = req.match_info["id"], req.match_info["kind"]
+    j = JOBS.get(jid)
+    if not j:
+        raise web.HTTPNotFound()
+    path = {"video": j.get("output"), "native": j.get("native"), "thumb": j.get("thumb")}.get(kind)
+    if not path or not Path(path).exists():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path)
+
+
+async def reveal(req):
+    j = JOBS.get(req.match_info["id"])
+    if j and j.get("output"):
+        subprocess.Popen(["open", "-R", j["output"]])
+    return web.json_response({"ok": True})
+
+
+async def index(req):
+    return web.FileResponse(WEB / "index.html", headers={"Cache-Control": "no-store"})
+
+
+async def recover_jobs():
+    async with aiohttp.ClientSession() as session:
+        for job in list(JOBS.values()):
+            if not job.pop("_resume", False):
+                continue
+            pid = job.get("prompt_id")
+            if not pid:
+                if job.get("cancel_requested") or job["status"] == "cancelling":
+                    job["status"], job["phase"] = "cancelled", "Abgebrochen"
+                elif job.get("submission_started"):
+                    job["status"], job["error"] = "interrupted", "Neustart während Übergabe an ComfyUI: Status unklar, keine automatische Wiederholung"
+                else:
+                    job["status"] = "queued"
+                    await QUEUE.put(job["id"])
+                continue
+            # Adopt an existing render; never blindly submit it a second time.
+            if not await comfy_alive(session):
+                job["status"], job["error"] = "interrupted", "ComfyUI nach Neustart nicht erreichbar; kein doppelter Render gestartet"
+                continue
+            _, history = await http_json(session, "GET", f"{COMFY}/history/{pid}")
+            _, queue = await http_json(session, "GET", f"{COMFY}/queue")
+            known = pid in history or any(item[1] == pid for item in queue.get("queue_running", []) + queue.get("queue_pending", []))
+            if not known:
+                job["status"], job["error"] = "interrupted", "Render nicht mehr im ComfyUI-Verlauf; keine automatische Wiederholung"
+                continue
+            CURRENT["job"], CURRENT["prompt_id"] = job["id"], pid
+            job["status"], job["phase"] = "running", "Vorhandener Render nach App-Neustart wiedergefunden"
+            workflow_file = SUPPORT / "workflows" / f"{job['id']}.json"
+            if workflow_file.exists():
+                job["_wf"] = json.loads(workflow_file.read_text())
+            suspended = False
+            try:
+                src = await track(session, pid, uuid.uuid4().hex, job)
+                job["output"] = str(await asyncio.to_thread(postprocess, src, job))
+                if job.get("cancel_requested"):
+                    raise asyncio.CancelledError()
+                job["status"], job["phase"], job["progress"] = "done", "Fertig", 1
+            except asyncio.CancelledError:
+                suspended = SHUTTING_DOWN and not job.get("cancel_requested")
+                if not suspended:
+                    job["status"], job["phase"] = "cancelled", "Abgebrochen"
+            except Exception as exc:
+                job["status"], job["error"] = "error", str(exc)
+            finally:
+                job.pop("_wf", None)
+                if not suspended:
+                    job["finished"] = time.time()
+                    job["duration_s"] = round(job["finished"] - job.get("started", job["created"]))
+                CURRENT["job"], CURRENT["prompt_id"] = None, None
+                persist_jobs()
+            if suspended:
+                return
+        persist_jobs()
+
+
+async def on_shutdown(app):
+    global SHUTTING_DOWN
+    SHUTTING_DOWN = True
+    persist_jobs()
+    task = app.get("worker")
+    if task:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+
+async def on_start(app):
+    global QUEUE, SHUTTING_DOWN
+    SHUTTING_DOWN = False
+    QUEUE = asyncio.Queue()
+    async def bootstrap():
+        await recover_jobs()
+        await worker()
+    app["worker"] = asyncio.create_task(bootstrap())
+    log(f"{APP_NAME} listening on http://127.0.0.1:{PORT}")
+
+
+@web.middleware
+async def local_only(req, handler):
+    from urllib.parse import urlsplit
+    host = urlsplit("http://" + req.host).hostname
+    origin = req.headers.get("Origin")
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        return web.json_response({"error": "Local host only"}, status=403)
+    if origin and origin not in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}", f"http://[::1]:{PORT}"):
+        return web.json_response({"error": "Cross-origin access denied"}, status=403)
+    if req.headers.get("Sec-Fetch-Site") == "cross-site":
+        return web.json_response({"error": "Cross-site access denied"}, status=403)
+    try:
+        response = await handler(req)
+    except (ValueError, TypeError) as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self'; frame-ancestors 'none'"
+    return response
+
+
+def make_app():
+    app = web.Application(client_max_size=100 * 1024 ** 2, middlewares=[local_only])
+    app.router.add_get("/", index)
+    app.router.add_get("/api/config", api_config)
+    app.router.add_post("/api/settings", api_settings)
+    app.router.add_post("/api/generate", api_generate)
+    app.router.add_get("/api/jobs", api_jobs)
+    app.router.add_get("/api/jobs/{id}", api_job)
+    app.router.add_post("/api/jobs/{id}/cancel", api_cancel)
+    app.router.add_delete("/api/jobs/{id}", api_delete)
+    app.router.add_post("/api/jobs/{id}/reveal", reveal)
+    app.router.add_post("/api/jobs/{id}/reexport", api_reexport)
+    app.router.add_post("/api/jobs/{id}/review", api_review)
+    app.router.add_get("/api/status", api_status)
+    app.router.add_get("/media/{id}/{kind}", media)
+    app.router.add_static("/static", WEB)
+    app.on_startup.append(on_start)
+    app.on_shutdown.append(on_shutdown)
+    return app
+
+
+if __name__ == "__main__":
+    web.run_app(make_app(), host="127.0.0.1", port=PORT, print=None)
