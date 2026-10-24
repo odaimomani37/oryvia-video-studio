@@ -46,7 +46,7 @@ async def ensure_comfy(session):
     with (SUPPORT / "comfyui.log").open("a") as log:
         subprocess.Popen([str(COMFY_DIR / ".venv/bin/python"), "main.py", "--listen", "127.0.0.1", "--port", "8188",
                           "--use-pytorch-cross-attention", "--preview-method", "none", "--offline",
-                          "--disable-all-custom-nodes", "--whitelist-custom-nodes", "ComfyUI-GGUF"],
+                          "--disable-all-custom-nodes", "--whitelist-custom-nodes", "ComfyUI-GGUF", "h3-relay"],
                          cwd=COMFY_DIR, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     for _ in range(90):
         await asyncio.sleep(2)
