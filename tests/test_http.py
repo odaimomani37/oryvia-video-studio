@@ -22,6 +22,8 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         app.router.add_get("/api/config", S.api_config)
         app.router.add_post("/api/generate", S.api_generate)
         app.router.add_post("/api/settings", S.api_settings)
+        app.router.add_post("/api/jobs/{id}/pause", S.api_pause)
+        app.router.add_post("/api/jobs/{id}/resume", S.api_resume)
         app.router.add_post("/api/jobs/{id}/cancel", S.api_cancel)
         app.router.add_delete("/api/jobs/{id}", S.api_delete)
         self.client = TestClient(TestServer(app))
@@ -79,6 +81,26 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         response = await self.client.post("/api/generate", data=self.form(engine="h3"))
         self.assertEqual(response.status, 200)
         self.assertEqual(S.QUEUE.qsize(), 1)
+
+    async def test_long_video_queuing_and_pause_resume(self):
+        # Test 30-minute (1800s) job queuing
+        response = await self.client.post("/api/generate", data=self.form(seconds=1800, fps=24, transition="cut"))
+        self.assertEqual(response.status, 200)
+        data = await response.json()
+        jid = data["jobs"][0]["id"]
+        self.assertEqual(data["jobs"][0]["seconds"], 1800.0)
+        self.assertEqual(data["jobs"][0]["fps"], 24)
+        self.assertEqual(data["jobs"][0]["transition"], "cut")
+
+        # Test pause on queued job
+        p_res = await self.client.post(f"/api/jobs/{jid}/pause")
+        self.assertEqual(p_res.status, 200)
+        self.assertEqual((await p_res.json())["status"], "paused")
+
+        # Test resume on paused job
+        r_res = await self.client.post(f"/api/jobs/{jid}/resume")
+        self.assertEqual(r_res.status, 200)
+        self.assertEqual((await r_res.json())["status"], "queued")
 
 
 if __name__ == "__main__":

@@ -15,9 +15,26 @@ class PolicyTests(unittest.TestCase):
             P.validate_generation({"engine": "anything", "prompt": "test"}, [])
 
     def test_invalid_duration_is_rejected(self):
-        for value in ("NaN", "-8", "500", "3.1"):
+        for value in ("NaN", "-8", "0", "2", "1801", "5000", "abc"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 P.validate_generation({"engine": "ltx", "prompt": "test", "seconds": value}, [])
+
+    def test_valid_long_video_durations_accepted(self):
+        for seconds in (5, 10, 30, 60, 300, 600, 900, 1200, 1800, 45.5):
+            cfg = P.validate_generation({"engine": "ltx", "prompt": "test", "seconds": seconds}, [])
+            self.assertEqual(cfg["seconds"], float(seconds))
+
+    def test_fps_and_transition_validation(self):
+        for fps in (24, 30, 60):
+            cfg = P.validate_generation({"engine": "ltx", "prompt": "test", "fps": fps}, [])
+            self.assertEqual(cfg["fps"], fps)
+        for transition in ("cut", "crossfade"):
+            cfg = P.validate_generation({"engine": "ltx", "prompt": "test", "transition": transition}, [])
+            self.assertEqual(cfg["transition"], transition)
+        with self.assertRaises(ValueError):
+            P.validate_generation({"engine": "ltx", "prompt": "test", "fps": 120}, [])
+        with self.assertRaises(ValueError):
+            P.validate_generation({"engine": "ltx", "prompt": "test", "transition": "wipe"}, [])
 
     def test_image_aspect_needs_image(self):
         with self.assertRaises(ValueError):

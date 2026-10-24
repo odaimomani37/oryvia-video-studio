@@ -2,7 +2,9 @@
 """Oryvia Video Studio - local AI video generation backend (Mac Studio M4 Max).
 
 Serves the web UI and a job API on http://127.0.0.1:8890 and drives the local
-ComfyUI engine (LTX-2.5 22B / MiniMax H3) with hardware-max settings.
+ComfyUI engine (LTX-2.5 22B / MiniMax H3 / Wan 2.2) with hardware-max settings.
+Supports video generations up to 30 minutes (1800 seconds) via automated multi-scene
+storyboarding, last-frame conditioning, checkpoints and seamless FFmpeg assembly.
 """
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import workflows as W  # noqa: E402
 import policy as P
 import hardware as HW
+import storyboard as SB
+import longvideo as LV
 
 APP_NAME = "Oryvia Video Studio"
 PORT = int(os.environ.get("OVS_PORT", "8890"))
@@ -46,6 +50,8 @@ DEFAULT_SETTINGS = {
     "wan14_preset": "max",
     "h3_preset": "master",
     "default_seconds": 5,
+    "default_fps": 24,
+    "default_transition": "cut",
     "default_aspect": "16:9",
     # Prompt-Enhancer: fully local, uncensored (Qwen 3.8 27B Uncensored via vMLX).
     "enhance_prompt": False,  # offline by default; explicit opt-in stays local
@@ -269,7 +275,7 @@ def postprocess(src: Path, job: dict) -> Path:
         up = outdir / f"{base}_{target}.mp4"
         aspect = job.get("aspect", "16:9")
         if aspect == "image":
-            ar = w / h
+            ar = w / h if h else 16/9
         else:
             aa, bb = map(float, aspect.split(":"))
             ar = aa / bb
@@ -318,6 +324,36 @@ async def run_job(job: dict):
         try:
             if s["keep_awake"]:
                 caf = subprocess.Popen(["caffeinate", "-dimsu", "-w", str(os.getpid())])
+                
+            total_seconds = float(job["seconds"])
+            
+            # ROUTING: Check if long-video multi-scene pipeline is required (> 10s)
+            if total_seconds > 10.0:
+                job["phase"] = "Multi-Scene Long-Video Pipeline startet"
+                persist_jobs()
+                await HW.ensure_comfy(session)
+                await HW.wait_idle(session, job)
+                if s["free_memory_before_render"]:
+                    job["phase"] = "Unified Memory wird freigegeben"
+                    restore = await HW.acquire_memory(session, job)
+                    
+                final = await LV.run_multi_scene_pipeline(
+                    job=job,
+                    session=session,
+                    track_fn=track,
+                    upload_fn=upload_image,
+                    persist_fn=persist_jobs,
+                    current_tracker=CURRENT
+                )
+                if job.get("cancel_requested"):
+                    raise asyncio.CancelledError()
+                job["output"] = str(final)
+                job["status"] = "done"
+                job["progress"] = 1.0
+                job["phase"] = "Fertig"
+                return
+
+            # SINGLE-SHOT PIPELINE (<= 10 seconds)
             # 1) prompt enhancement (free competing memory first so 8094 has full RAM)
             prompt = job["prompt"]
             has_img = bool(job.get("images"))
@@ -378,7 +414,7 @@ async def run_job(job: dict):
                 raise RuntimeError(f"Unbekannte Engine {eng}")
             job["meta"] = meta
             (SUPPORT / "workflows").mkdir(exist_ok=True)
-            (SUPPORT / "workflows" / f"{job["id"]}.json").write_text(json.dumps(wf, indent=1))
+            (SUPPORT / "workflows" / f"{job['id']}.json").write_text(json.dumps(wf, indent=1))
             job["_wf"] = wf
             if job.get("cancel_requested"):
                 raise asyncio.CancelledError()
@@ -405,19 +441,23 @@ async def run_job(job: dict):
             job["progress"] = 1.0
             job["phase"] = "Fertig"
         except asyncio.CancelledError:
-            suspended = SHUTTING_DOWN and not job.get("cancel_requested")
-            if suspended:
-                job["phase"] = "App beendet; vorhandener Render wird beim nächsten Start übernommen"
+            if job.get("pause_requested"):
+                job["status"] = "paused"
+                job["phase"] = "Pausiert"
             else:
-                job["status"] = "cancelled"
-                job["phase"] = "Abgebrochen"
+                suspended = SHUTTING_DOWN and not job.get("cancel_requested")
+                if suspended:
+                    job["phase"] = "App beendet; vorhandener Render wird beim nächsten Start übernommen"
+                else:
+                    job["status"] = "cancelled"
+                    job["phase"] = "Abgebrochen"
         except Exception as e:
             job["status"] = "error"
             job["error"] = str(e)
             job["phase"] = "Fehler"
             log(f"job {job['id']} error: {e}")
         finally:
-            if not suspended:
+            if not suspended and job["status"] != "paused":
                 job["finished"] = time.time()
                 job["duration_s"] = round(job["finished"] - job["started"])
             CURRENT["prompt_id"] = None
@@ -573,8 +613,18 @@ async def worker():
 
 # ------------------------------------------------------------------ HTTP API
 async def api_config(req):
-    return web.json_response({"app": APP_NAME, "settings": SETTINGS, "engines": P.engines(),
-                              "aspects": P.ASPECTS, "privacy": "Vollständig offline. Optionaler Prompt-Optimierer (opt-in) läuft lokal auf dem unzensierten Qwen-Modell; kein Text verlässt den Rechner."})
+    return web.json_response({
+        "app": APP_NAME,
+        "settings": SETTINGS,
+        "engines": P.engines(),
+        "aspects": P.ASPECTS,
+        "preset_durations": P.PRESET_SECONDS,
+        "fps_options": P.VALID_FPS,
+        "transitions": P.VALID_TRANSITIONS,
+        "min_seconds": 3,
+        "max_seconds": 1800,
+        "privacy": "Vollständig offline. Optionaler Prompt-Optimierer (opt-in) läuft lokal auf dem unzensierten Qwen-Modell; kein Text verlässt den Rechner."
+    })
 
 
 async def api_settings(req):
@@ -648,11 +698,40 @@ async def api_job(req):
     return web.json_response(public(j)) if j else web.json_response({"error": "not found"}, status=404)
 
 
+async def api_pause(req):
+    j = JOBS.get(req.match_info["id"])
+    if not j:
+        return web.json_response({"error": "not found"}, status=404)
+    if j["status"] == "running":
+        j["pause_requested"] = True
+        j["phase"] = "Pausieren angefordert …"
+        persist_jobs()
+    elif j["status"] == "queued":
+        j["status"] = "paused"
+        j["phase"] = "Pausiert"
+        persist_jobs()
+    return web.json_response(public(j))
+
+
+async def api_resume(req):
+    j = JOBS.get(req.match_info["id"])
+    if not j:
+        return web.json_response({"error": "not found"}, status=404)
+    if j["status"] in ("paused", "error", "interrupted"):
+        j.pop("pause_requested", None)
+        j["status"] = "queued"
+        j["phase"] = "Wiederaufnahme eingereiht"
+        persist_jobs()
+        if QUEUE:
+            await QUEUE.put(j["id"])
+    return web.json_response(public(j))
+
+
 async def api_cancel(req):
     j = JOBS.get(req.match_info["id"])
     if not j:
         return web.json_response({"error": "not found"}, status=404)
-    if j["status"] == "queued":
+    if j["status"] in ("queued", "paused"):
         j["status"], j["phase"] = "cancelled", "Abgebrochen"
     elif j["status"] == "running":
         j["cancel_requested"] = True
@@ -749,6 +828,17 @@ async def recover_jobs():
         for job in list(JOBS.values()):
             if not job.pop("_resume", False):
                 continue
+            
+            # Check if this is an interrupted multi-scene long-video job
+            if job.get("storyboard"):
+                scenes_dir = SUPPORT / "jobs" / job["id"] / "scenes"
+                done_count = sum(1 for s in job["storyboard"] if (scenes_dir / f"scene_{s['scene']:03d}_norm.mp4").is_file())
+                if done_count > 0:
+                    job["status"] = "paused"
+                    job["phase"] = f"Nach Neustart pausiert ({done_count}/{len(job['storyboard'])} Szenen bereit). Klicke 'Fortsetzen' zur Weiterführung."
+                    persist_jobs()
+                    continue
+
             pid = job.get("prompt_id")
             if not pid:
                 if job.get("cancel_requested") or job["status"] == "cancelling":
@@ -851,6 +941,8 @@ def make_app():
     app.router.add_post("/api/generate", api_generate)
     app.router.add_get("/api/jobs", api_jobs)
     app.router.add_get("/api/jobs/{id}", api_job)
+    app.router.add_post("/api/jobs/{id}/pause", api_pause)
+    app.router.add_post("/api/jobs/{id}/resume", api_resume)
     app.router.add_post("/api/jobs/{id}/cancel", api_cancel)
     app.router.add_delete("/api/jobs/{id}", api_delete)
     app.router.add_post("/api/jobs/{id}/reveal", reveal)

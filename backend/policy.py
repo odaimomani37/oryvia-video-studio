@@ -5,6 +5,10 @@ from pathlib import Path
 import workflows as W
 
 ASPECTS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "image"]
+PRESET_SECONDS = [5, 10, 30, 60, 300, 600, 900, 1200, 1800]
+VALID_FPS = [24, 30, 60]
+VALID_TRANSITIONS = ["cut", "crossfade"]
+
 H3_NOTICE = "MiniMax H3: Die Community-Lizenz schließt EU/UK/USA/Südkorea aus. Eine passende ausdrückliche Lizenz ist vor lokaler Nutzung nötig."
 H3_LICENSE = Path.home() / "Library/Application Support/OryviaVideoStudio/h3-license-confirmation.txt"
 
@@ -15,26 +19,71 @@ def h3_authorized() -> bool:
 
 
 def engines() -> dict:
-    h3ok = h3_authorized()
-    # Full frame grid the engine supports: 3–10 s inside the trained range,
-    # 12/15 s at its edge (124–362 frames), 20/30 s beyond it (untested, allowed).
-    h3_seconds = [3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 30]
+    h3_single = [3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 30]
     return {
-        "ltx": {"label": "LTX-2.5 · 22B · Audio", "modes": ["t2v", "i2v"], "presets": W.LTX_PRESETS,
-                "seconds": [3, 4, 5, 6, 8, 10], "audio": True, "available": True},
-        "wan5": {"label": "Wan 2.2 · 5B · Apache 2.0", "modes": ["t2v", "i2v"], "presets": W.WAN5_PRESETS,
-                 "seconds": [3, 4, 5, 6], "audio": False, "available": True,
-                 "quality_notice": "Hinweis aus echten MPS-Tests: korrupte Farbmuster trotz korrekter Gewichte/VAE möglich (upstream ComfyUI/PyTorch-MPS-Problem). Frei geschaltet; Qualitätsverlust wird nicht als Erfolg ausgegeben."},
-        "wan14": {"label": "Wan 2.2 · A14B Q8 · Detail", "modes": ["t2v", "i2v"], "presets": W.WAN14_PRESETS,
-                  "seconds": [3, 4, 5, 6], "audio": False, "available": W.wan14_installed()},
-        "h3": {"label": "MiniMax H3 · 33B",
-               "modes": ["t2v", "i2v", "flf2v"], "presets": dict(W.H3_PRESETS),
-               "seconds": h3_seconds, "audio": True,
-               "available": True, "license_notice": None},
-        "h3ref": {"label": "MiniMax H3 Referenz · 33B",
-                  "modes": ["r2v"], "presets": dict(W.H3_PRESETS),
-                  "seconds": h3_seconds, "audio": True,
-                  "available": True, "license_notice": None},
+        "ltx": {
+            "label": "LTX-2.5 · 22B · Audio",
+            "modes": ["t2v", "i2v"],
+            "presets": W.LTX_PRESETS,
+            "seconds": PRESET_SECONDS,
+            "single_shot_seconds": [3, 4, 5, 6, 8, 10],
+            "min_seconds": 3,
+            "max_seconds": 1800,
+            "audio": True,
+            "available": True,
+            "long_video_supported": True,
+        },
+        "wan5": {
+            "label": "Wan 2.2 · 5B · Apache 2.0",
+            "modes": ["t2v", "i2v"],
+            "presets": W.WAN5_PRESETS,
+            "seconds": PRESET_SECONDS,
+            "single_shot_seconds": [3, 4, 5, 6],
+            "min_seconds": 3,
+            "max_seconds": 1800,
+            "audio": False,
+            "available": True,
+            "long_video_supported": True,
+            "quality_notice": "Hinweis aus echten MPS-Tests: korrupte Farbmuster trotz korrekter Gewichte/VAE möglich (upstream ComfyUI/PyTorch-MPS-Problem). Frei geschaltet; Qualitätsverlust wird nicht als Erfolg ausgegeben."
+        },
+        "wan14": {
+            "label": "Wan 2.2 · A14B Q8 · Detail",
+            "modes": ["t2v", "i2v"],
+            "presets": W.WAN14_PRESETS,
+            "seconds": PRESET_SECONDS,
+            "single_shot_seconds": [3, 4, 5, 6],
+            "min_seconds": 3,
+            "max_seconds": 1800,
+            "audio": False,
+            "available": W.wan14_installed(),
+            "long_video_supported": True,
+        },
+        "h3": {
+            "label": "MiniMax H3 · 33B",
+            "modes": ["t2v", "i2v", "flf2v"],
+            "presets": dict(W.H3_PRESETS),
+            "seconds": PRESET_SECONDS,
+            "single_shot_seconds": h3_single,
+            "min_seconds": 3,
+            "max_seconds": 1800,
+            "audio": True,
+            "available": True,
+            "long_video_supported": True,
+            "license_notice": None
+        },
+        "h3ref": {
+            "label": "MiniMax H3 Referenz · 33B",
+            "modes": ["r2v"],
+            "presets": dict(W.H3_PRESETS),
+            "seconds": PRESET_SECONDS,
+            "single_shot_seconds": h3_single,
+            "min_seconds": 3,
+            "max_seconds": 1800,
+            "audio": True,
+            "available": True,
+            "long_video_supported": True,
+            "license_notice": None
+        },
     }
 
 
@@ -43,7 +92,7 @@ def can_delete(job: dict) -> bool:
 
 
 def serializable_jobs(jobs) -> list:
-    return sorted(({k:v for k,v in j.items() if not k.startswith("_")} for j in jobs), key=lambda j:j["created"])
+    return sorted(({k: v for k, v in j.items() if not k.startswith("_")} for j in jobs), key=lambda j: j["created"])
 
 
 def validate_generation(fields: dict, images: list, settings: dict | None = None) -> dict:
@@ -58,12 +107,15 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
     e = catalog[engine]
     if not e["available"]:
         raise ValueError(e.get("quality_notice", "Modelldateien fehlen noch oder der Download ist nicht verifiziert"))
-    preset = fields.get("preset") or settings.get(f"{engine}_preset", "max" if engine == "ltx" else "master" if engine.startswith("h3") else "high")
+    preset = fields.get("preset") or settings.get(
+        f"{engine}_preset", "max" if engine == "ltx" else "master" if engine.startswith("h3") else "high"
+    )
     if preset not in e["presets"]:
         raise ValueError("Ungültiges Qualitätspreset")
     try:
-        seconds = float(fields.get("seconds") or settings.get("default_seconds", 5))
-        if not math.isfinite(seconds) or seconds not in e["seconds"]:
+        seconds_raw = fields.get("seconds") or settings.get("default_seconds", 5)
+        seconds = float(seconds_raw)
+        if not math.isfinite(seconds) or not (3.0 <= seconds <= 1800.0):
             raise ValueError()
         count = int(fields.get("count") or 1)
         seed_text = fields.get("seed", "").strip()
@@ -71,7 +123,16 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
         if not 1 <= count <= 8 or not 0 <= seed <= 2**48 - 4096:
             raise ValueError()
     except (ValueError, TypeError, OverflowError):
-        raise ValueError("Dauer, Variantenanzahl oder Seed ungültig") from None
+        raise ValueError("Dauer (3 bis 1.800 Sekunden), Variantenanzahl oder Seed ungültig") from None
+
+    fps = int(fields.get("fps") or settings.get("default_fps", 24))
+    if fps not in VALID_FPS:
+        raise ValueError("Bildrate muss 24, 30 oder 60 fps sein")
+
+    transition = fields.get("transition") or settings.get("default_transition", "cut")
+    if transition not in VALID_TRANSITIONS:
+        raise ValueError("Übergang muss 'cut' oder 'crossfade' sein")
+
     aspect = fields.get("aspect") or settings.get("default_aspect", "16:9")
     if aspect not in ASPECTS or (aspect == "image" and not images):
         raise ValueError("Ungültiges Format; 'wie Bild' braucht ein Eingabebild")
@@ -85,10 +146,22 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
     upscale = fields.get("upscale") or settings.get("delivery_upscale", "1080p")
     if upscale not in ("none", "1080p", "4k"):
         raise ValueError("Ungültiges Exportformat")
-    return {"prompt": prompt, "engine": engine, "preset": preset, "seconds": seconds, "aspect": aspect,
-            "seed": seed, "count": count, "upscale": upscale, "images": images,
-            "use_last_frame": fields.get("use_last_frame") == "1",
-            "enhance": fields.get("enhance", "1" if settings.get("enhance_prompt", False) else "0") == "1"}
+        
+    return {
+        "prompt": prompt,
+        "engine": engine,
+        "preset": preset,
+        "seconds": seconds,
+        "aspect": aspect,
+        "fps": fps,
+        "transition": transition,
+        "seed": seed,
+        "count": count,
+        "upscale": upscale,
+        "images": images,
+        "use_last_frame": fields.get("use_last_frame") == "1",
+        "enhance": fields.get("enhance", "1" if settings.get("enhance_prompt", False) else "0") == "1",
+    }
 
 
 def validate_settings(body: dict, current: dict) -> dict:
@@ -108,6 +181,15 @@ def validate_settings(body: dict, current: dict) -> dict:
         raise ValueError("Standardmodell ungültig")
     if result["default_aspect"] not in ASPECTS:
         raise ValueError("Standardformat ungültig")
+    if "default_seconds" in result:
+        sec = float(result["default_seconds"])
+        if not (3.0 <= sec <= 1800.0):
+            raise ValueError("Standarddauer muss zwischen 3 und 1.800 Sekunden liegen")
+        result["default_seconds"] = sec
+    if "default_fps" in result and result["default_fps"] not in VALID_FPS:
+        raise ValueError("Standard-FPS muss 24, 30 oder 60 sein")
+    if "default_transition" in result and result["default_transition"] not in VALID_TRANSITIONS:
+        raise ValueError("Standard-Übergang muss 'cut' oder 'crossfade' sein")
     if not 0.5 <= float(result["ltx_image_strength"]) <= 1.0:
         raise ValueError("Bildstärke muss zwischen 0.5 und 1.0 liegen")
     for engine in ("ltx", "wan5", "wan14", "h3"):

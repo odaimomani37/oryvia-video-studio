@@ -93,6 +93,33 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
     <div><label for="aspect">Format</label><select id="aspect"></select></div>
     <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
   </div>
+  <div id="customDurationBox" style="display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-bottom:4px">
+      <span>Freie Videodauer (5 s bis 30 min)</span>
+      <b id="customDurLabel" style="color:var(--acc2)">30 s</b>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <input type="range" id="customSlider" min="5" max="1800" step="1" value="30" style="flex:1;accent-color:var(--acc)">
+      <input type="number" id="customSeconds" min="5" max="1800" step="1" value="30" style="width:75px;padding:5px 8px;text-align:right">
+    </div>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <div>
+      <label for="fps">Bildrate</label>
+      <select id="fps">
+        <option value="24">24 fps (Kino / Standard)</option>
+        <option value="30">30 fps</option>
+        <option value="60">60 fps</option>
+      </select>
+    </div>
+    <div>
+      <label for="transition">Szenenübergang</label>
+      <select id="transition">
+        <option value="cut">Nahtlos (Last-Frame)</option>
+        <option value="crossfade">Weiche Blende (Crossfade)</option>
+      </select>
+    </div>
+  </div>
   <div class="row">
     <div><label for="seed">Seed (leer = zufällig)</label><input type="number" id="seed" placeholder="zufällig"></div>
     <div><label for="upscale">Delivery</label><select id="upscale"><option value="1080p">1080p (Lanczos)</option><option value="4k">4K (Lanczos)</option><option value="none">Nativ</option></select></div>
