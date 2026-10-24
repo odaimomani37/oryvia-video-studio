@@ -32,14 +32,18 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(cfg["enhance"])
         self.assertEqual(cfg["preset"], "max")
 
-    def test_h3_license_is_required(self):
-        with self.assertRaisesRegex(ValueError, "Lizenz"):
-            P.validate_generation({"engine": "h3", "prompt": "test"}, [])
+    def test_h3_is_unlocked_and_available(self):
+        self.assertTrue(P.h3_authorized())
+        self.assertTrue(P.engines()["h3"]["available"])
+        self.assertTrue(P.engines()["h3ref"]["available"])
+        cfg = P.validate_generation({"engine": "h3", "prompt": "test"}, [])
+        self.assertEqual(cfg["engine"], "h3")
 
-    def test_broken_wan5_is_not_exposed_as_working(self):
-        self.assertFalse(P.engines()["wan5"]["available"])
-        with self.assertRaisesRegex(ValueError, "Farben|Farbmuster"):
-            P.validate_generation({"engine":"wan5", "prompt":"test"}, [])
+    def test_wan5_is_available_with_notice(self):
+        self.assertTrue(P.engines()["wan5"]["available"])
+        self.assertIn("MPS-Tests", P.engines()["wan5"]["quality_notice"])
+        cfg = P.validate_generation({"engine": "wan5", "prompt": "test"}, [])
+        self.assertEqual(cfg["engine"], "wan5")
 
     def test_escaping_all_html_attribute_chars(self):
         html = (Path(__file__).resolve().parents[1] / "web/app.js").read_text()

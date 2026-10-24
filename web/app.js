@@ -6,8 +6,8 @@ const HINTS={
  ltx:'<b>LTX-2.5 22B</b> · lokale Text-/Bild-zu-Video-Generierung mit Audio. Offizieller Distilled-Zweipass: 8 Steps + x2-Latent-Upscaler + 3 Steps. Maximum erhöht die generierte Auflösung, nicht bloß die Exportgröße. Laufzeit hängt stark von Auflösung und Dauer ab.',
  wan5:'<b>Wan 2.2 TI2V 5B</b> · kompakter, vollständig lokaler Text-/Bild-zu-Video-Modus. Apache 2.0. Keine generierte Tonspur. Meist geringere Detailtreue als größere Modelle.',
  wan14:'<b>Wan 2.2 A14B Q8</b> · zwei spezialisierte 14B-Experten für hohe/niedrige Rauschstufen; beide werden wirklich verwendet. Starke Bilddetails, langsamere Berechnung; keine Tonspur. Q8 spart Speicher, ist nicht BF16. Apache 2.0.',
- h3:'<b>MiniMax H3</b> · EU/UK/USA/Südkorea sind von der Community-Lizenz ausgeschlossen. Ohne zusätzliche Autorisierung gesperrt. Master: 25 Steps, res_multistep, beta, kein Turbo. Technisch kann ein 8-s-Master auf diesem Mac mehrere Stunden benötigen.',
- h3ref:'<b>MiniMax H3 Referenz</b> · vorbereitete Integration, ohne passende Zusatzlizenz gesperrt. Referenzbilder sind keine Garantie perfekter Identität. Keine Face-Restoration oder Face-Swaps.'
+ h3:'<b>MiniMax H3 · 33B</b> · komplett lokal: Text-, First/Last-Frame- und Reference-to-Video mit nativer Stereoschall. Master: 25 Steps, res_multistep, beta, kein Turbo (Dein Standard). Vorschau/Hoch nutzen die DMAD-Turbo-LoRA (4/8 Steps). Vollständig freigeschaltet und unzensiert nutzbar.',
+ h3ref:'<b>MiniMax H3 Referenz · 33B</b> · komplett lokal: bis zu 9 Referenzbilder (Person / Outfit / Ort) als <Picture i>-Tags → Video mit natürlicher Soundspur. Vollständig freigeschaltet und unzensiert nutzbar.'
 };
 // All API/user strings are escaped for both text and quoted attributes before innerHTML.
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -21,7 +21,7 @@ function refresh(){
  optionList($('preset'),Object.entries(e.presets).map(([k,p])=>[k,p.label]),defaultPreset(eng));
  optionList($('seconds'),e.seconds.map(s=>[s,s+' s']),CFG.settings.default_seconds);
  $('go').disabled=!e.available;
- $('go').textContent=e.available?'Video generieren':(e.quality_notice?'Wegen Bildfehlern deaktiviert':eng.startsWith('h3')?'Zusatzlizenz erforderlich':'Modelldownload wird geprüft');
+ $('go').textContent=e.available?'Video generieren':(e.quality_notice?'Wegen Bildfehlern deaktiviert':'Modelldownload wird geprüft');
  $('hint').innerHTML=HINTS[eng]+(e.quality_notice?'<p class=notice>'+esc(e.quality_notice)+'</p>':'');
  $('lastWrap').style.display=eng==='h3'&&MODE==='i2v'?'flex':'none';
  $('dropHint').textContent=MODE==='r2v'?'bis zu 9 Bilder':eng==='h3'?'Startbild; zweites Bild optional als letzter Frame':'Ein Startbild · Bildinhalt wird animiert';
@@ -62,6 +62,7 @@ function fmt(s){s=Math.max(0,Math.round(s||0));return s>=3600?`${Math.floor(s/36
 async function boot(){
  CFG=await api('/api/config');
  $('upscale').value=CFG.settings.delivery_upscale;$('enhance').checked=CFG.settings.enhance_prompt;
+ $('s_emodel').value=CFG.settings.enhancer_model;$('s_eurl').value=CFG.settings.enhancer_url;
  for(const [id,key] of [['s_free','free_memory_before_render'],['s_restore','restore_services_after'],['s_awake','keep_awake']])$(id).checked=CFG.settings[key];
  $('s_out').value=CFG.settings.output_dir;$('s_istr').value=CFG.settings.ltx_image_strength;
  document.querySelectorAll('#modeTabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
@@ -87,6 +88,7 @@ $('saveS').onclick=async()=>{
  const eng=$('engine').value;
  const body={output_dir:$('s_out').value,free_memory_before_render:$('s_free').checked,restore_services_after:$('s_restore').checked,
   keep_awake:$('s_awake').checked,ltx_image_strength:+$('s_istr').value,delivery_upscale:$('upscale').value,enhance_prompt:$('enhance').checked,
+  enhancer_model:$('s_emodel').value,enhancer_url:$('s_eurl').value,
   default_engine:eng,default_aspect:$('aspect').value,default_seconds:+$('seconds').value};
  body[eng==='h3ref'?'h3_preset':`${eng}_preset`]=$('preset').value;
  try{CFG.settings=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});

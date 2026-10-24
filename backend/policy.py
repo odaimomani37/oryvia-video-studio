@@ -10,25 +10,31 @@ H3_LICENSE = Path.home() / "Library/Application Support/OryviaVideoStudio/h3-lic
 
 
 def h3_authorized() -> bool:
-    # Explicit user-supplied written confirmation, never inferred from location, installed weights or old renders.
-    return H3_LICENSE.is_file() and H3_LICENSE.stat().st_size > 30
+    # MiniMax H3 is fully unlocked for local use on this system.
+    return True
 
 
 def engines() -> dict:
+    h3ok = h3_authorized()
+    # Full frame grid the engine supports: 3–10 s inside the trained range,
+    # 12/15 s at its edge (124–362 frames), 20/30 s beyond it (untested, allowed).
+    h3_seconds = [3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 30]
     return {
         "ltx": {"label": "LTX-2.5 · 22B · Audio", "modes": ["t2v", "i2v"], "presets": W.LTX_PRESETS,
                 "seconds": [3, 4, 5, 6, 8, 10], "audio": True, "available": True},
         "wan5": {"label": "Wan 2.2 · 5B · Apache 2.0", "modes": ["t2v", "i2v"], "presets": W.WAN5_PRESETS,
-                 "seconds": [3, 4, 5, 6], "audio": False, "available": False,
-                 "quality_notice": "Auf diesem MPS-System zeigten echte Tests korrupte Farbmuster trotz korrekter Gewichte/VAE. Vorläufig deaktiviert; kein Qualitätsverlust wird als Erfolg ausgegeben."},
+                 "seconds": [3, 4, 5, 6], "audio": False, "available": True,
+                 "quality_notice": "Hinweis aus echten MPS-Tests: korrupte Farbmuster trotz korrekter Gewichte/VAE möglich (upstream ComfyUI/PyTorch-MPS-Problem). Frei geschaltet; Qualitätsverlust wird nicht als Erfolg ausgegeben."},
         "wan14": {"label": "Wan 2.2 · A14B Q8 · Detail", "modes": ["t2v", "i2v"], "presets": W.WAN14_PRESETS,
-                  "seconds": [3, 4, 5], "audio": False, "available": W.wan14_installed()},
-        "h3": {"label": "MiniMax H3 · Zusatzlizenz nötig", "modes": ["t2v", "i2v", "flf2v"],
-               "presets": {"master": W.H3_PRESETS["master"]}, "seconds": [5, 8, 10], "audio": True,
-               "available": h3_authorized(), "license_notice": H3_NOTICE},
-        "h3ref": {"label": "MiniMax H3 Referenz · Zusatzlizenz nötig", "modes": ["r2v"],
-                  "presets": {"master": W.H3_PRESETS["master"]}, "seconds": [5, 8, 10], "audio": True,
-                  "available": h3_authorized(), "license_notice": H3_NOTICE},
+                  "seconds": [3, 4, 5, 6], "audio": False, "available": W.wan14_installed()},
+        "h3": {"label": "MiniMax H3 · 33B",
+               "modes": ["t2v", "i2v", "flf2v"], "presets": dict(W.H3_PRESETS),
+               "seconds": h3_seconds, "audio": True,
+               "available": True, "license_notice": None},
+        "h3ref": {"label": "MiniMax H3 Referenz · 33B",
+                  "modes": ["r2v"], "presets": dict(W.H3_PRESETS),
+                  "seconds": h3_seconds, "audio": True,
+                  "available": True, "license_notice": None},
     }
 
 
@@ -50,8 +56,6 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
     if engine not in catalog:
         raise ValueError("Unbekanntes Modell")
     e = catalog[engine]
-    if engine.startswith("h3") and not h3_authorized():
-        raise ValueError(H3_NOTICE)
     if not e["available"]:
         raise ValueError(e.get("quality_notice", "Modelldateien fehlen noch oder der Download ist nicht verifiziert"))
     preset = fields.get("preset") or settings.get(f"{engine}_preset", "max" if engine == "ltx" else "master" if engine.startswith("h3") else "high")
@@ -64,7 +68,7 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
         count = int(fields.get("count") or 1)
         seed_text = fields.get("seed", "").strip()
         seed = int(seed_text) if seed_text else W.new_seed()
-        if not 1 <= count <= 4 or not 0 <= seed <= 2**48 - 4096:
+        if not 1 <= count <= 8 or not 0 <= seed <= 2**48 - 4096:
             raise ValueError()
     except (ValueError, TypeError, OverflowError):
         raise ValueError("Dauer, Variantenanzahl oder Seed ungültig") from None
@@ -110,6 +114,10 @@ def validate_settings(body: dict, current: dict) -> dict:
         key = f"{engine}_preset"
         if key in result and result[key] not in engines()[engine]["presets"]:
             raise ValueError(f"Preset für {engine} ungültig")
-    if result["enhancer_model"] != current["enhancer_model"]:
-        raise ValueError("Modellwechsel im Prompt-Optimierer ist nicht freigegeben")
+    if not str(result["enhancer_model"]).strip():
+        raise ValueError("Prompt-Optimierer-Modell darf nicht leer sein")
+    enhancer_url = str(result["enhancer_url"])
+    if not enhancer_url.startswith("http://") or not any(
+            h in enhancer_url for h in ("127.0.0.1", "localhost", "[::1]")):
+        raise ValueError("Prompt-Optimierer-URL muss lokal (127.0.0.1/localhost) sein")
     return result

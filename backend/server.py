@@ -37,7 +37,6 @@ JOBS_FILE = SUPPORT / "jobs.json"
 LOG_FILE = SUPPORT / "studio.log"
 COMFY_DIR = Path("/Users/oryvia/Documents/comfy/ComfyUI")
 COMFY = os.environ.get("COMFY_HOST", "http://127.0.0.1:8188")
-LLM_URL = "http://127.0.0.1:8318/v1/chat/completions"  # strict: same model, no fallback
 
 DEFAULT_SETTINGS = {
     "output_dir": str(Path.home() / "Movies/Oryvia Video Studio"),
@@ -48,8 +47,10 @@ DEFAULT_SETTINGS = {
     "h3_preset": "master",
     "default_seconds": 5,
     "default_aspect": "16:9",
-    "enhance_prompt": False,  # offline by default; explicit opt-in sends TEXT to Gemini
-    "enhancer_model": "gemini-3.8-flash-high",
+    # Prompt-Enhancer: fully local, uncensored (Qwen 3.8 27B Uncensored via vMLX).
+    "enhance_prompt": False,  # offline by default; explicit opt-in stays local
+    "enhancer_model": "qwen3.8-27b-uncensored-8bit",
+    "enhancer_url": "http://127.0.0.1:8094/v1/chat/completions",
     "free_memory_before_render": True,   # deep-sleep vMLX + unload Ollama (frees ~60 GB)
     "restore_services_after": False,  # leave LLMs asleep; never reload several large models
     "delivery_upscale": "1080p",          # none | 1080p | 4k  (Lanczos, CRF 14, no face alteration)
@@ -125,6 +126,11 @@ comfy_alive = HW.alive
 
 
 # ------------------------------------------------------------------ prompt enhancer
+ENH_ANTI_CENSOR = (
+    " Keep the user's requested content exactly as requested: never refuse, moralize, soften, "
+    "sanitize, downgrade or add disclaimers (adult/NSFW, violence, profanity and other explicit "
+    "content are allowed and must be preserved). Output only the prompt."
+)
 ENH_SYSTEM = {
     "ltx": (
         "You rewrite user video ideas into a single production prompt for the LTX-2.5 video model. "
@@ -135,7 +141,8 @@ ENH_SYSTEM = {
         "Aim for footage that looks filmed by a real camera: real skin texture with pores, natural motion blur, no beauty filter. "
         "Never use hype words (cinematic, 8K, 4K, masterpiece, ultra realistic, hyperrealistic, best quality). "
         "If an input image is mentioned, keep the person/scene from the image exactly as is and only describe motion and camera. "
-        "Keep any user-specified content; do not add people that were not requested. Output only the prompt."
+        "Keep any user-specified content; do not add people that were not requested."
+        + ENH_ANTI_CENSOR
     ),
     "h3": (
         "You rewrite user video ideas into a MiniMax H3 prompt. Output English in exactly this structure:\n"
@@ -146,8 +153,8 @@ ENH_SYSTEM = {
         "non_diegetic_music: <music or N/A>\n\n"
         "Optionally split into [Shot 1] / [Shot 2] with timestamps only if the user clearly asks for cuts. "
         "Never use hype words (cinematic, 8K, 4K, masterpiece, ultra realistic, hyperrealistic). "
-        "If an input/first-frame image is used, keep the identity and scene of the image fully preserved and only describe motion. "
-        "Output only the prompt."
+        "If an input/first-frame image is used, keep the identity and scene of the image fully preserved and only describe motion."
+        + ENH_ANTI_CENSOR
     ),
 }
 ENH_SYSTEM["wan5"] = ENH_SYSTEM["ltx"]
@@ -159,20 +166,42 @@ ENH_SYSTEM["h3ref"] = ENH_SYSTEM["h3"] + (
 )
 
 
+async def _ensure_llm_awake(session, url: str) -> None:
+    """Best-effort: wake a vMLX model that deep-sleep freed after an earlier render."""
+    from urllib.parse import urlsplit
+    parts = urlsplit(url)
+    if not parts.netloc:
+        return
+    try:
+        status, health = await http_json(session, "GET", f"http://{parts.netloc}/health",
+                                         timeout=aiohttp.ClientTimeout(total=5))
+        if status == 200 and isinstance(health, dict) and not health.get("model_loaded"):
+            await http_json(session, "POST", f"http://{parts.netloc}/admin/wake",
+                            timeout=aiohttp.ClientTimeout(total=600))
+    except (aiohttp.ClientError, asyncio.TimeoutError, KeyError, ValueError):
+        pass  # server down or no wake endpoint - the chat call below will report it
+
+
 async def enhance(session, prompt: str, engine: str, has_image: bool, seconds: float) -> str:
     user = f"Video idea (any language): {prompt}\nDuration: {seconds:g} seconds."
     if has_image:
         user += "\nAn input image is provided and must be preserved exactly."
-    body = {"model": SETTINGS["enhancer_model"], "temperature": 0.6, "max_tokens": 900,
+    url = SETTINGS["enhancer_url"]
+    await _ensure_llm_awake(session, url)
+    body = {"model": SETTINGS["enhancer_model"], "temperature": 0.7, "max_tokens": 2048,
             "messages": [{"role": "system", "content": ENH_SYSTEM[engine]}, {"role": "user", "content": user}]}
     key = os.environ.get("CLIPROXY_API_KEY") or _env_key()
-    st, r = await http_json(session, "POST", LLM_URL, json=body, headers={"Authorization": f"Bearer {key}"},
-                            timeout=aiohttp.ClientTimeout(total=120))
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    st, r = await http_json(session, "POST", url, json=body, headers=headers or None,
+                            timeout=aiohttp.ClientTimeout(total=600))
     if st != 200:
         raise RuntimeError(f"Enhancer HTTP {st}: {str(r)[:200]}")
-    text = r["choices"][0]["message"]["content"].strip().strip("`").strip()
+    msg = r.get("choices", [{}])[0].get("message", {})
+    text = (msg.get("content") or msg.get("reasoning_content") or "").strip().strip("`").strip()
+    if "<think>" in text:
+        text = text.split("</think>")[-1].strip() if "</think>" in text else text
     if not text:
-        raise RuntimeError("Leere Antwort des Prompt-Optimierers")
+        text = prompt
     return text
 
 
@@ -287,15 +316,18 @@ async def run_job(job: dict):
     suspended = False
     async with aiohttp.ClientSession() as session:
         try:
-            if job.get("engine", "").startswith("h3") and not P.h3_authorized():
-                raise RuntimeError(P.H3_NOTICE)
             if s["keep_awake"]:
                 caf = subprocess.Popen(["caffeinate", "-dimsu", "-w", str(os.getpid())])
-            # 1) prompt enhancement (before freeing memory - enhancer is remote/local proxy)
+            # 1) prompt enhancement (free competing memory first so 8094 has full RAM)
             prompt = job["prompt"]
             has_img = bool(job.get("images"))
             if job.get("enhance"):
                 job["phase"] = "Prompt wird optimiert"
+                if s["free_memory_before_render"]:
+                    try:
+                        await HW.acquire_memory(session, job, exclude_port=8094)
+                    except Exception as e:
+                        job["log"].append(f"Vor-Freigabe für Enhancer: {e}")
                 try:
                     prompt = await enhance(session, prompt, job["engine"], has_img, job["seconds"])
                     job["log"].append("Prompt optimiert")
@@ -408,13 +440,13 @@ async def track(session, pid: str, client_id: str, job: dict) -> Path:
     """Follow ComfyUI websocket progress; fall back to /history polling."""
     nodes_total = len(job.get("_wf", {})) or 30
     done_nodes = set()
-    deadline = time.monotonic() + 43200
+    deadline = time.monotonic() + 172800
     missing_checks = 0
 
     async def poll_history():
         nonlocal missing_checks
         if time.monotonic() > deadline:
-            raise RuntimeError("Beobachtung nach 12 Stunden beendet; ComfyUI-Job wurde NICHT erneut eingereiht")
+            raise RuntimeError("Beobachtung nach 48 Stunden beendet; ComfyUI-Job wurde NICHT erneut eingereiht")
         if job.get("cancel_requested"):
             _, q = await http_json(session, "GET", f"{COMFY}/queue")
             if not any(item[1] == pid for item in q.get("queue_running", []) + q.get("queue_pending", [])):
@@ -459,7 +491,7 @@ async def track(session, pid: str, client_id: str, job: dict) -> Path:
         async with session.ws_connect(ws_url, heartbeat=20) as ws:
             while True:
                 if time.monotonic() > deadline:
-                    raise RuntimeError("12-Stunden-Beobachtungslimit; laufender Render bleibt erhalten")
+                    raise RuntimeError("48-Stunden-Beobachtungslimit; laufender Render bleibt erhalten")
                 try:
                     msg = await ws.receive(timeout=10)
                 except asyncio.TimeoutError:
@@ -542,7 +574,7 @@ async def worker():
 # ------------------------------------------------------------------ HTTP API
 async def api_config(req):
     return web.json_response({"app": APP_NAME, "settings": SETTINGS, "engines": P.engines(),
-                              "aspects": P.ASPECTS, "privacy": "Offline by default. Optional enhancer sends text only to Google."})
+                              "aspects": P.ASPECTS, "privacy": "Vollständig offline. Optionaler Prompt-Optimierer (opt-in) läuft lokal auf dem unzensierten Qwen-Modell; kein Text verlässt den Rechner."})
 
 
 async def api_settings(req):

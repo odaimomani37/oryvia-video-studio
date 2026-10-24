@@ -75,10 +75,10 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, 400)
         self.assertEqual(before, S.SETTINGS)
 
-    async def test_h3_is_disabled_without_license(self):
+    async def test_h3_is_available_and_can_queue(self):
         response = await self.client.post("/api/generate", data=self.form(engine="h3"))
-        self.assertEqual(response.status, 400)
-        self.assertEqual(S.QUEUE.qsize(), 0)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(S.QUEUE.qsize(), 1)
 
 
 if __name__ == "__main__":

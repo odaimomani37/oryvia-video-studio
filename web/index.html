@@ -91,13 +91,13 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
   <div class="row3">
     <div><label for="seconds">Dauer</label><select id="seconds"></select></div>
     <div><label for="aspect">Format</label><select id="aspect"></select></div>
-    <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
   </div>
   <div class="row">
     <div><label for="seed">Seed (leer = zufällig)</label><input type="number" id="seed" placeholder="zufällig"></div>
     <div><label for="upscale">Delivery</label><select id="upscale"><option value="1080p">1080p (Lanczos)</option><option value="4k">4K (Lanczos)</option><option value="none">Nativ</option></select></div>
   </div>
-  <div class="chk"><input type="checkbox" id="enhance" ><span>Optionale Prompt-Optimierung über Gemini (sendet nur Text an Google; benötigt Internet)</span></div>
+  <div class="chk"><input type="checkbox" id="enhance" ><span>Optionale Prompt-Optimierung (vollständig lokal, unzensiertes Qwen-Modell)</span></div>
   <div class="chk" id="lastWrap" style="display:none"><input type="checkbox" id="lastframe"><span>Zweites Bild als letzten Frame verwenden</span></div>
 
   <button class="go" id="go">Video generieren</button>
@@ -110,6 +110,8 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
     <div class="chk"><input type="checkbox" id="s_restore"><span>Danach nur das primäre LLM aufwecken (andere bleiben im Deep Sleep)</span></div>
     <div class="chk"><input type="checkbox" id="s_awake"><span>Mac während des Renderns wach halten</span></div>
     <label for="s_istr">LTX Bildtreue bei Bild → Video (0.5–1.0)</label><input type="number" id="s_istr" step="0.05" min="0.5" max="1">
+    <label for="s_emodel">Prompt-Optimierer · Modell (lokal)</label><input type="text" id="s_emodel" spellcheck="false">
+    <label for="s_eurl">Prompt-Optimierer · URL (lokal)</label><input type="text" id="s_eurl" spellcheck="false">
     <button class="go" style="padding:9px;font-size:13px" id="saveS">Einstellungen speichern</button>
   </details>
 </aside>

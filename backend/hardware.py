@@ -71,10 +71,12 @@ async def wait_idle(session, job, bound=43200):
         await asyncio.sleep(5)
 
 
-async def acquire_memory(session, job):
+async def acquire_memory(session, job, exclude_port: int | None = None):
     # Lease survives app restart and accumulates ports across a multi-job batch.
     lease = json.loads(LEASE.read_text()) if LEASE.exists() else {"ports": [], "ollama": []}
     for port in (8092, 8094):
+        if exclude_port and port == exclude_port:
+            continue
         base = f"http://127.0.0.1:{port}"
         try:
             status, health = await request(session, "GET", base + "/health", timeout=aiohttp.ClientTimeout(total=5))
