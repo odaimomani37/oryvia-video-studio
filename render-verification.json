@@ -1,0 +1,489 @@
+{
+  "started": 1792819014.541227,
+  "samples": [
+    {
+      "at": 1792819014.553077,
+      "mem_free_pct": 48,
+      "gpu": 8,
+      "swap": "total = 8192.00M  used = 7343.31M  free = 848.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": null
+        }
+      ]
+    },
+    {
+      "at": 1792819029.649366,
+      "mem_free_pct": 73,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6727.31M  free = 1464.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "1/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819044.7385468,
+      "mem_free_pct": 60,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6687.31M  free = 1504.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "2/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819059.8213089,
+      "mem_free_pct": 67,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6671.31M  free = 1520.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "4/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819074.905532,
+      "mem_free_pct": 65,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6623.31M  free = 1568.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "5/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819089.987969,
+      "mem_free_pct": 70,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6623.31M  free = 1568.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "6/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819105.061908,
+      "mem_free_pct": 60,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6607.31M  free = 1584.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "7/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819120.155825,
+      "mem_free_pct": 88,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6591.25M  free = 1600.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · LTXVLatentUpsampler",
+          "step": "8/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819135.237984,
+      "mem_free_pct": 75,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6575.25M  free = 1616.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "8/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819150.324692,
+      "mem_free_pct": 76,
+      "gpu": 100,
+      "swap": "total = 8192.00M  used = 6575.25M  free = 1616.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "8/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819165.419745,
+      "mem_free_pct": 75,
+      "gpu": 100,
+      "swap": "total = 8192.00M  used = 6551.25M  free = 1640.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "8/8"
+        }
+      ]
+    },
+    {
+      "at": 1792819180.5053172,
+      "mem_free_pct": 72,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6503.25M  free = 1688.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "1/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819195.589257,
+      "mem_free_pct": 73,
+      "gpu": 100,
+      "swap": "total = 8192.00M  used = 6463.25M  free = 1728.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "1/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819210.6220539,
+      "mem_free_pct": 75,
+      "gpu": 100,
+      "swap": "total = 8192.00M  used = 6463.25M  free = 1728.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "1/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819225.7107022,
+      "mem_free_pct": 75,
+      "gpu": 100,
+      "swap": "total = 8192.00M  used = 6455.25M  free = 1736.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "2/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819240.807879,
+      "mem_free_pct": 72,
+      "gpu": 99,
+      "swap": "total = 8192.00M  used = 6455.25M  free = 1736.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "2/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819255.898936,
+      "mem_free_pct": 72,
+      "gpu": 100,
+      "swap": "total = 8192.00M  used = 6455.25M  free = 1736.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "2/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819271.071839,
+      "mem_free_pct": 76,
+      "gpu": 100,
+      "swap": "total = 8192.00M  used = 6455.25M  free = 1736.75M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · SamplerCustomAdvanced",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819286.172269,
+      "mem_free_pct": 78,
+      "gpu": 97,
+      "swap": "total = 5120.00M  used = 4323.69M  free = 796.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819301.323068,
+      "mem_free_pct": 79,
+      "gpu": 96,
+      "swap": "total = 5120.00M  used = 4323.69M  free = 796.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819316.487364,
+      "mem_free_pct": 79,
+      "gpu": 98,
+      "swap": "total = 5120.00M  used = 4227.69M  free = 892.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819331.660556,
+      "mem_free_pct": 80,
+      "gpu": 97,
+      "swap": "total = 5120.00M  used = 4219.69M  free = 900.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819346.723607,
+      "mem_free_pct": 78,
+      "gpu": 97,
+      "swap": "total = 5120.00M  used = 4211.69M  free = 908.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819361.818749,
+      "mem_free_pct": 82,
+      "gpu": 95,
+      "swap": "total = 5120.00M  used = 4211.69M  free = 908.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819376.8896582,
+      "mem_free_pct": 80,
+      "gpu": 97,
+      "swap": "total = 5120.00M  used = 4211.69M  free = 908.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819391.972991,
+      "mem_free_pct": 79,
+      "gpu": 95,
+      "swap": "total = 5120.00M  used = 4203.69M  free = 916.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819407.066762,
+      "mem_free_pct": 79,
+      "gpu": 96,
+      "swap": "total = 5120.00M  used = 4203.69M  free = 916.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819422.158686,
+      "mem_free_pct": 83,
+      "gpu": 95,
+      "swap": "total = 5120.00M  used = 4203.69M  free = 916.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": [
+        {
+          "id": "21eafb0851b1",
+          "phase": "Rendering · VAEDecodeTiled",
+          "step": "3/3"
+        }
+      ]
+    },
+    {
+      "at": 1792819437.259043,
+      "mem_free_pct": 93,
+      "gpu": 0,
+      "swap": "total = 5120.00M  used = 4203.69M  free = 916.31M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+      "active": []
+    }
+  ],
+  "jobs": [
+    {
+      "prompt": "A medium close-up of a fictional adult woman with brown hair and natural skin texture sitting beside a large window. Soft daylight from camera left lights her face. She turns her head slightly toward the window and gradually gives a small relaxed smile, blinking naturally once. Her shoulders move subtly with breathing. The camera remains on a steady tripod, 50mm lens, realistic depth of field and natural motion blur. Quiet room ambience, no speech, no music. One continuous shot, no cuts, no titles.",
+      "engine": "ltx",
+      "preset": "max",
+      "seconds": 3.0,
+      "aspect": "16:9",
+      "seed": 73041,
+      "upscale": "1080p",
+      "images": [],
+      "use_last_frame": false,
+      "enhance": false,
+      "id": "21eafb0851b1",
+      "created": 1792818951.6906571,
+      "status": "done",
+      "phase": "Fertig",
+      "progress": 1.0,
+      "log": [
+        "vMLX :8092 ist im Deep Sleep",
+        "vMLX :8094 ist im Deep Sleep",
+        "Ollama qwen3.8-27b-uncensored:q8_k_p entladen; lädt bei der nächsten Nutzung wieder",
+        "Lokale LLMs bleiben speicherschonend im Deep Sleep; manuell wieder aufweckbar"
+      ],
+      "settings": {
+        "output_dir": "/Users/oryvia/Movies/Oryvia Video Studio",
+        "default_engine": "ltx",
+        "ltx_preset": "max",
+        "wan5_preset": "high",
+        "wan14_preset": "max",
+        "h3_preset": "master",
+        "default_seconds": 5,
+        "default_aspect": "16:9",
+        "enhance_prompt": false,
+        "enhancer_model": "gemini-3.8-flash-high",
+        "free_memory_before_render": true,
+        "restore_services_after": false,
+        "delivery_upscale": "1080p",
+        "keep_awake": true,
+        "ltx_image_strength": 1.0
+      },
+      "started": 1792818951.691156,
+      "final_prompt": "A medium close-up of a fictional adult woman with brown hair and natural skin texture sitting beside a large window. Soft daylight from camera left lights her face. She turns her head slightly toward the window and gradually gives a small relaxed smile, blinking naturally once. Her shoulders move subtly with breathing. The camera remains on a steady tripod, 50mm lens, realistic depth of field and natural motion blur. Quiet room ambience, no speech, no music. One continuous shot, no cuts, no titles.",
+      "meta": {
+        "engine": "ltx",
+        "width": 1664,
+        "height": 960,
+        "frames": 73,
+        "fps": 24,
+        "steps": "8 + 3 (distilled, x2 latent upscale)",
+        "base": "832x480"
+      },
+      "prompt_id": "a993ff39-4469-4265-8950-5f4259a83e49",
+      "node": "75",
+      "step": "3/3",
+      "native": "/Users/oryvia/Movies/Oryvia Video Studio/20261024_072343_ltx_21eafb_native.mp4",
+      "thumb": "/Users/oryvia/Movies/Oryvia Video Studio/.thumbs/20261024_072343_ltx_21eafb.jpg",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_type": "video",
+            "width": 1920,
+            "height": 1108,
+            "r_frame_rate": "24/1",
+            "nb_frames": "73"
+          },
+          {
+            "codec_type": "audio",
+            "r_frame_rate": "0/0",
+            "nb_frames": "143"
+          }
+        ],
+        "format": {
+          "duration": "3.041667"
+        }
+      },
+      "decode_verified": true,
+      "visual_review": "Noch manuell prüfen: Gesicht, Hände, Bewegung, zeitliche Konsistenz",
+      "output": "/Users/oryvia/Movies/Oryvia Video Studio/20261024_072343_ltx_21eafb_1080p.mp4",
+      "finished": 1792819424.3740869,
+      "duration_s": 473
+    }
+  ]
+}

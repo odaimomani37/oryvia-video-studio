@@ -1,5 +1,5 @@
 {
-  "status": "rendering_t2v",
+  "status": "error",
   "started": 1792824619.187259,
   "jobs": [
     {
@@ -17,7 +17,7 @@
       "created": 1792824799.2425,
       "status": "running",
       "phase": "Rendering · KSamplerAdvanced",
-      "progress": 0.582,
+      "progress": 0.806,
       "log": [],
       "settings": {
         "output_dir": "/Users/oryvia/Movies/Oryvia Video Studio",
@@ -57,8 +57,8 @@
       },
       "submission_started": 1792824801.622945,
       "prompt_id": "89d3ba30-e31b-4ac2-8fc1-20747cf694db",
-      "node": "sample_high",
-      "step": "2/13"
+      "node": "sample_low",
+      "step": "2/7"
     }
   ],
   "telemetry": [
@@ -325,8 +325,1665 @@
       "gpu": 100,
       "swap": "total = 4096.00M  used = 2490.44M  free = 1605.56M  (encrypted)",
       "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825295.1279519,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2490.44M  free = 1605.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825310.1528902,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2490.44M  free = 1605.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825325.176859,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2490.44M  free = 1605.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825340.201623,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2490.44M  free = 1605.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825355.228773,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2490.44M  free = 1605.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825370.2556338,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825385.281417,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 64,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825400.306726,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825415.3307462,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825430.356735,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825445.38185,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825460.408478,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825475.433148,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825490.459931,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825505.486799,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825520.511636,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825535.534386,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825550.560045,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825565.585033,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 65,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825580.6084359,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825595.633683,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825610.6580951,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 62,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825625.685993,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 55,
+      "gpu": 98,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825640.7185578,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 65,
+      "gpu": 100,
+      "swap": "total = 4096.00M  used = 2482.44M  free = 1613.56M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825655.743266,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2263.31M  free = 808.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825670.7889988,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2239.31M  free = 832.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825685.813477,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2239.31M  free = 832.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825700.837019,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2239.31M  free = 832.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825715.861738,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2239.31M  free = 832.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825730.890743,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 59,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2223.31M  free = 848.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825745.916754,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 62,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2223.31M  free = 848.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825760.939327,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2223.31M  free = 848.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825775.9630442,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825790.9865239,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825806.010103,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825821.034549,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825836.057374,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825851.081214,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 64,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825866.106066,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825881.130479,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825896.1526551,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825911.17643,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825926.200133,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825941.2237902,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825956.2469592,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 60,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825971.2704298,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 62,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792825986.294624,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826001.3187551,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826016.341857,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826031.366882,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826046.3903942,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826061.415645,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826076.441956,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 65,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826091.466586,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826106.491745,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826121.515114,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826136.539485,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826151.5641909,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826166.589409,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826181.614086,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 60,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826196.637748,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 62,
+      "gpu": 99,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826211.6642308,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826226.688252,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826241.714366,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826256.740175,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826271.765298,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826286.7905579,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826301.815292,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 64,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826316.841599,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 64,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826331.866396,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2215.31M  free = 856.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826346.891812,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826361.916049,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826376.940654,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826391.9662662,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826406.991597,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 59,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826422.016405,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826437.043395,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 64,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826452.0688288,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826467.092843,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826482.119787,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826497.145136,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826512.170621,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826527.194037,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 63,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2199.31M  free = 872.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826542.221695,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826557.2473369,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826572.272676,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826587.296602,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826602.32345,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826617.3473752,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826632.3715441,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826647.397328,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 62,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826662.4222798,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2191.31M  free = 880.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826677.446561,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 64,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826692.472235,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826707.4964879,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826722.521305,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826737.545999,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826752.5704472,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 63,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826767.5956402,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 62,
+      "gpu": 99,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826782.624351,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826797.6474822,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826812.671344,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826827.696042,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826842.719379,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826857.7428238,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826872.76803,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826887.7913349,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826902.8147619,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826917.837545,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826932.861588,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826947.8845491,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826962.90825,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826977.9323761,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 63,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792826992.956435,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 58,
+      "gpu": 99,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827007.9794629,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827023.004338,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827038.037705,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 72,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827053.063106,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827068.0872698,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827083.111274,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827098.137113,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 63,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827113.162842,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 63,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827128.188697,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827143.2139058,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827158.2390862,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827173.26262,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827188.288005,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827203.312137,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 64,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827218.335814,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827233.3610198,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827248.387949,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827263.411884,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2183.31M  free = 888.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827278.4371672,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2159.31M  free = 912.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827293.4641159,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2159.31M  free = 912.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827308.4895291,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2159.31M  free = 912.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827323.515405,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2143.31M  free = 928.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827338.5408158,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 63,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827353.566088,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827368.5913641,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827383.616534,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827398.641587,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827413.666778,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827428.691184,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827443.717094,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827458.74416,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827473.76987,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827488.794797,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827503.821791,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827518.844512,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 72,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827533.870487,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827548.893419,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827563.919171,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 63,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827578.943455,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827593.970135,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827608.995429,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827624.021442,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827639.044188,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827654.071923,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 65,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827669.0976691,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 65,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827684.123868,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 66,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827699.1482759,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 67,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827714.174919,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 71,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827729.2130098,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 69,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827744.237548,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 70,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827759.2630138,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 68,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827774.295053,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 61,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827789.3210628,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 85,
+      "gpu": 97,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827804.35818,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 39,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827819.386283,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 42,
+      "gpu": 0,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827834.411305,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 45,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827849.436556,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 44,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827864.464342,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 47,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2135.31M  free = 936.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827879.4881122,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 48,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2127.31M  free = 944.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827894.5148458,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 45,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827909.539388,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 42,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827924.564683,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 44,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827939.587432,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 44,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827954.6134741,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 47,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827969.6388,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 44,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827984.663296,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 49,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792827999.6894,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 47,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828014.71438,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 43,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828029.7385879,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 38,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828044.7643561,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 48,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2119.31M  free = 952.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828059.789441,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 48,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828074.8170161,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 50,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828089.841444,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 47,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828104.875617,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 48,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828119.900377,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 44,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828134.925478,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 42,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828149.949306,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 40,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828164.974275,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 46,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828179.999825,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 49,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828195.0249689,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 46,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828210.050595,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 45,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828225.0740428,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 48,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828240.097609,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 39,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828255.1212318,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 40,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828270.147434,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 45,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828285.171749,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 48,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828300.197869,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 47,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828315.222691,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 46,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828330.249342,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 46,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828345.274501,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 46,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828360.299062,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 39,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828375.324376,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 38,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
+    },
+    {
+      "at": 1792828390.3500721,
+      "job": "7a4e559a9e16",
+      "mem_free_pct": 44,
+      "gpu": 100,
+      "swap": "total = 3072.00M  used = 2087.31M  free = 984.69M  (encrypted)",
+      "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"
     }
   ],
   "verified_files": 3,
-  "weights_verified": true
+  "weights_verified": true,
+  "error": "1h observation deadline; existing render NOT requeued/cancelled"
 }

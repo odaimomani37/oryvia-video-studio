@@ -1,9 +1,10 @@
 {
-  "status": "backend_reloaded",
+  "status": "error",
   "events": [
     {
       "at": 1792824619.106802,
       "event": "idle backend reloaded; final Wan task noise boundary code loaded"
     }
-  ]
+  ],
+  "error": "Command '['/Users/oryvia/Projects/oryvia-video-studio/.venv/bin/python', '/Users/oryvia/Projects/oryvia-video-studio/tests/accept_wan14.py']' returned non-zero exit status 1."
 }

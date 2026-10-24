@@ -1,0 +1,43 @@
+{
+  "status": "complete",
+  "started": 1792817810.723635,
+  "files": [
+    {
+      "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+      "source": "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q8_0.gguf",
+      "name": "Wan2.2-T2V-A14B-HighNoise-Q8_0.gguf",
+      "size": 15404970496,
+      "sha256": "e15fecd4ce8f7effe1c4d9ab2c51d37b071bf3dd8b7f1b73e9fc27ac28f6820a",
+      "verified": true
+    },
+    {
+      "repo": "QuantStack/Wan2.2-T2V-A14B-GGUF",
+      "revision": "73eafba53a1a8f29254e4c77f92e74ea27d7cd6f",
+      "source": "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q8_0.gguf",
+      "name": "Wan2.2-T2V-A14B-LowNoise-Q8_0.gguf",
+      "size": 15404970496,
+      "sha256": "71574f62260f3ba305c31085c922a2b1b6672dbfdbe07717c066688ea56966fc",
+      "verified": true
+    },
+    {
+      "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+      "source": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q8_0.gguf",
+      "name": "Wan2.2-I2V-A14B-HighNoise-Q8_0.gguf",
+      "size": 15406608896,
+      "sha256": "619a66032c28e1b27882dfccc0bf93e51edb1491e8d4e4c6f291726abe4de8aa",
+      "verified": true
+    },
+    {
+      "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+      "source": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q8_0.gguf",
+      "name": "Wan2.2-I2V-A14B-LowNoise-Q8_0.gguf",
+      "size": 15406608896,
+      "sha256": "029c7adc74de4f7804905c5e4fb9335d0862cd2fc37191df526aeac13b64425e",
+      "verified": true
+    }
+  ],
+  "finished": 1792824781.2043772
+}
