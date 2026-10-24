@@ -68,12 +68,14 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
 </header>
 <main>
 <aside>
-  <div class="tabs" id="modeTabs">
+  <div class="tabs" id="modeTabs" style="grid-template-columns: repeat(4, 1fr)">
     <button data-m="t2v" class="on">Text → Video</button>
     <button data-m="i2v">Bild → Video</button>
-    <button data-m="r2v">Referenz → Video</button>
+    <button data-m="r2v">Referenz</button>
+    <button data-m="cswap" style="color:var(--acc2)">Character / Face Swap</button>
   </div>
 
+  <div id="genBox">
   <label for="prompt">Prompt (Deutsch oder Englisch)</label>
   <textarea id="prompt" placeholder="z. B. Eine junge Ärztin geht morgens durch einen hellen Klinikflur, bleibt am Fenster stehen und lächelt leicht. Ruhige Kamerafahrt von der Seite."></textarea>
 
@@ -129,6 +131,86 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
 
   <button class="go" id="go">Video generieren</button>
   <div class="hint" id="hint"></div>
+  </div>
+
+  <div id="cswapBox" style="display:none">
+    <label>1. Referenzfoto (Zielperson / neuer Charakter)</label>
+    <div class="drop" id="cswapRefDrop" role="button" tabindex="0">Foto hierher ziehen oder klicken<br><small>Sauberes Porträtfoto (Gesicht wird übertragen)</small></div>
+    <input type="file" id="cswapRefFile" accept="image/*" hidden>
+    <div id="cswapRefPreview" style="margin-top:8px;display:none;align-items:center;gap:10px">
+      <img id="cswapRefImg" style="width:70px;height:70px;border-radius:10px;object-fit:cover;border:1px solid var(--line)">
+      <span style="font-size:12px;color:var(--ok)">Referenzfoto bereit ✓</span>
+    </div>
+
+    <label style="margin-top:14px">2. Zielvideo auswählen</label>
+    <div class="tabs" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
+      <button id="btnSourceStudio" class="on" type="button">Aus Studio-Videos</button>
+      <button id="btnSourceUpload" type="button">Video hochladen</button>
+    </div>
+    <div id="cswapStudioBox">
+      <select id="cswapSourceVideo"></select>
+    </div>
+    <div id="cswapUploadBox" style="display:none">
+      <div class="drop" id="cswapVideoDrop" role="button" tabindex="0">Zielvideo hierher ziehen oder klicken<br><small>MP4, MOV oder WebM</small></div>
+      <input type="file" id="cswapVideoFile" accept="video/*" hidden>
+      <div id="cswapVideoName" style="font-size:12px;color:var(--acc2);margin-top:4px"></div>
+    </div>
+
+    <label for="cswapSelector">3. Zielperson / Gesicht im Video</label>
+    <select id="cswapSelector">
+      <option value="large-small">Hauptperson (Größtes Gesicht im Vordergrund)</option>
+      <option value="one">Erstes erscheinendes Gesicht</option>
+      <option value="reference">Passend zu Referenzfoto</option>
+      <option value="many">Alle erkannten Gesichter austauschen</option>
+    </select>
+
+    <label for="cswapModel">4. Character-Swap-Modell / Engine</label>
+    <select id="cswapModel">
+      <option value="coreml_neural">CoreML Neural Swap · Apple M4 Max Hardware (LivePortrait Mimik-Lock &amp; XSeg)</option>
+      <option value="h3_v15">MiniMax H3 Character Swap LoRA (akatz-ai V1.5) · Generative 3D Diffusion</option>
+      <option value="h3_v1">MiniMax H3 Character Swap LoRA (akatz-ai V1.0) · Legacy</option>
+    </select>
+
+    <div class="row" style="margin-top:8px">
+      <div>
+        <label for="cswapQuality">Qualität</label>
+        <select id="cswapQuality">
+          <option value="max">Maximum (Lanczos / CRF 14)</option>
+          <option value="high">Hoch (CRF 18)</option>
+          <option value="draft">Schneller Entwurf</option>
+        </select>
+      </div>
+      <div>
+        <label for="cswapUpscale">Export-Auflösung</label>
+        <select id="cswapUpscale">
+          <option value="1080p">1080p (Lanczos)</option>
+          <option value="4k">4K (Lanczos)</option>
+          <option value="none">Nativ</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:8px">
+      <div>
+        <label for="cswapStrength" style="display:flex;justify-content:space-between"><span>Swap-Stärke</span><b id="cswapStrengthVal" style="color:var(--acc2)">1.0</b></label>
+        <input type="range" id="cswapStrength" min="0.5" max="1.0" step="0.05" value="1.0" style="accent-color:var(--acc)">
+      </div>
+      <div>
+        <label for="cswapExpr" style="display:flex;justify-content:space-between"><span>Mimik-Erhalt</span><b id="cswapExprVal" style="color:var(--acc2)">85%</b></label>
+        <input type="range" id="cswapExpr" min="50" max="120" step="5" value="85" style="accent-color:var(--acc)">
+      </div>
+    </div>
+
+    <div class="chk" style="margin-top:10px">
+      <input type="checkbox" id="cswapOcclusion" checked>
+      <span>Hand- &amp; Objektschutz aktivieren (XSeg Occlusion Masking)</span>
+    </div>
+
+    <button class="go" id="goSwap" style="margin-top:16px;background:linear-gradient(90deg,#22d3ee,#7c5cff)">Character Swap starten</button>
+    <div class="hint" id="cswapHint" style="margin-top:8px">
+      <b>Character Swap / Face Swap</b>: Ersetzt die gewählte Person im Video fotorealistisch durch das Referenzfoto. Mimik, Mundbewegungen, Körper, Beleuchtung und Audio bleiben zu 100% erhalten.
+    </div>
+  </div>
 
   <details>
     <summary>Einstellungen (dauerhaft gespeichert)</summary>

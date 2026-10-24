@@ -216,3 +216,71 @@ def validate_settings(body: dict, current: dict) -> dict:
             h in enhancer_url for h in ("127.0.0.1", "localhost", "[::1]")):
         raise ValueError("Prompt-Optimierer-URL muss lokal (127.0.0.1/localhost) sein")
     return result
+
+
+SWAP_MODELS = ["coreml_neural", "h3_v15", "h3_v1"]
+SWAP_QUALITIES = ["draft", "high", "max"]
+SWAP_SELECTORS = ["large-small", "one", "reference", "many"]
+
+
+def validate_character_swap(fields: dict, files: dict, settings: dict | None = None) -> dict:
+    settings = settings or {}
+    source_image = files.get("reference_image") or fields.get("reference_image")
+    if not source_image or not Path(source_image).is_file():
+        raise ValueError("Gültiges Referenzfoto erforderlich")
+
+    target_video = files.get("target_video") or fields.get("target_video")
+    if not target_video or not Path(target_video).is_file():
+        raise ValueError("Gültiges Zielvideo erforderlich")
+
+    model = fields.get("model") or settings.get("default_swap_model", "coreml_neural")
+    if model not in SWAP_MODELS:
+        raise ValueError(f"Unbekanntes Character Swap Modell: {model}")
+
+    quality = fields.get("quality") or "max"
+    if quality not in SWAP_QUALITIES:
+        raise ValueError(f"Ungültige Swap-Qualität: {quality}")
+
+    face_selector = fields.get("face_selector") or settings.get("default_face_selector", "large-small")
+    if face_selector not in SWAP_SELECTORS:
+        raise ValueError(f"Ungültige Gesichtsauswahl: {face_selector}")
+
+    try:
+        swap_strength = float(fields.get("swap_strength", 1.0))
+        if not (0.1 <= swap_strength <= 1.0):
+            raise ValueError()
+    except (ValueError, TypeError):
+        raise ValueError("Swap-Stärke muss zwischen 0.1 und 1.0 liegen")
+
+    preserve_expression = fields.get("preserve_expression", "1") in ("1", "true", True)
+    try:
+        expression_factor = int(fields.get("expression_factor", 85))
+        if not (10 <= expression_factor <= 150):
+            raise ValueError()
+    except (ValueError, TypeError):
+        raise ValueError("Mimik-Erhalt-Faktor muss zwischen 10 und 150 liegen")
+
+    use_occlusion = fields.get("use_occlusion", "1") in ("1", "true", True)
+    upscale = fields.get("upscale") or settings.get("delivery_upscale", "1080p")
+    if upscale not in ("none", "1080p", "4k"):
+        raise ValueError("Ungültiges Exportformat")
+
+    return {
+        "type": "character_swap",
+        "engine": "characterswap",
+        "model": model,
+        "source_image": str(source_image),
+        "target_video": str(target_video),
+        "quality": quality,
+        "face_selector": face_selector,
+        "swap_strength": swap_strength,
+        "preserve_expression": preserve_expression,
+        "expression_factor": expression_factor,
+        "use_occlusion": use_occlusion,
+        "upscale": upscale,
+        "prompt": fields.get("prompt", f"Character Swap ({model})"),
+        "preset": quality,
+        "seed": int(fields.get("seed") or W.new_seed()),
+        "aspect": fields.get("aspect", "16:9"),
+        "seconds": float(fields.get("seconds") or 5.0),
+    }

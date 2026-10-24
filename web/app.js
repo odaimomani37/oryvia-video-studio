@@ -1,5 +1,6 @@
 'use strict';
 let CFG, MODE='t2v', FILES=[], URLS=[], busyPoll=false;
+let CSWAP_REF_FILE=null, CSWAP_VIDEO_FILE=null, CSWAP_SOURCE_MODE='studio';
 const $=id=>document.getElementById(id);
 const ACTIVE=new Set(['queued','running','cancelling','paused']);
 const HINTS={
@@ -33,6 +34,7 @@ function optionList(sel, items, value){
 function defaultPreset(e){return CFG.settings[e==='h3ref'?'h3_preset':`${e}_preset`]||Object.keys(CFG.engines[e].presets)[0]}
 
 function refresh(){
+ if(MODE === 'cswap') return;
  const eng=$('engine').value, e=CFG.engines[eng];
  optionList($('preset'),Object.entries(e.presets).map(([k,p])=>[k,p.label]),defaultPreset(eng));
  optionList($('seconds'), PRESET_DURATIONS, CFG.settings.default_seconds || 5);
@@ -59,9 +61,44 @@ function syncCustomDur(val){
  $('customDurLabel').textContent = fmt(clamped);
 }
 
+async function loadStudioVideos(){
+ try{
+  const res = await api('/api/character-swap/source-videos');
+  const sel = $('cswapSourceVideo');
+  if(!res.videos || !res.videos.length){
+   sel.replaceChildren(new Option('Noch keine fertigen Studio-Videos vorhanden', ''));
+  } else {
+   sel.replaceChildren(...res.videos.map(v => {
+    const opt = document.createElement('option');
+    opt.value = v.id;
+    opt.textContent = `${v.title} (${v.engine.toUpperCase()}, ${v.duration}s)`;
+    return opt;
+   }));
+  }
+ }catch(e){
+  console.error('Konnte Studio-Videos nicht laden:', e);
+ }
+}
+
+function setSourceMode(sm){
+ CSWAP_SOURCE_MODE = sm;
+ $('btnSourceStudio').classList.toggle('on', sm === 'studio');
+ $('btnSourceUpload').classList.toggle('on', sm === 'upload');
+ $('cswapStudioBox').style.display = sm === 'studio' ? 'block' : 'none';
+ $('cswapUploadBox').style.display = sm === 'upload' ? 'block' : 'none';
+}
+
 function setMode(mode){
  MODE=mode;
  document.querySelectorAll('#modeTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.m===mode);b.setAttribute('aria-pressed',b.dataset.m===mode)});
+ if(mode === 'cswap'){
+  $('genBox').style.display = 'none';
+  $('cswapBox').style.display = 'block';
+  loadStudioVideos();
+  return;
+ }
+ $('genBox').style.display = 'block';
+ $('cswapBox').style.display = 'none';
  $('imgBox').style.display=mode==='t2v'?'none':'block';
  $('imgLabel').textContent=mode==='r2v'?'Referenzbilder (Person / Outfit / Ort)':'Startbild';
  const list=Object.entries(CFG.engines).filter(([,e])=>e.modes.includes(mode));
@@ -118,6 +155,31 @@ async function boot(){
  const drop=$('drop');drop.onclick=()=>$('file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};drop.ondragleave=()=>drop.classList.remove('hover');
  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');addFiles(e.dataTransfer.files)};
+
+ // Character Swap bindings
+ $('btnSourceStudio').onclick=()=>setSourceMode('studio');
+ $('btnSourceUpload').onclick=()=>setSourceMode('upload');
+
+ $('cswapRefDrop').onclick=()=>$('cswapRefFile').click();
+ $('cswapRefFile').onchange=e=>{
+  if(e.target.files && e.target.files[0]){
+   CSWAP_REF_FILE = e.target.files[0];
+   $('cswapRefImg').src = URL.createObjectURL(CSWAP_REF_FILE);
+   $('cswapRefPreview').style.display = 'flex';
+  }
+ };
+
+ $('cswapVideoDrop').onclick=()=>$('cswapVideoFile').click();
+ $('cswapVideoFile').onchange=e=>{
+  if(e.target.files && e.target.files[0]){
+   CSWAP_VIDEO_FILE = e.target.files[0];
+   $('cswapVideoName').textContent = `Video gewählt: ${CSWAP_VIDEO_FILE.name} (${Math.round(CSWAP_VIDEO_FILE.size/1024/1024*10)/10} MB)`;
+  }
+ };
+
+ $('cswapStrength').oninput=e=>$('cswapStrengthVal').textContent=(+e.target.value).toFixed(2);
+ $('cswapExpr').oninput=e=>$('cswapExprVal').textContent=e.target.value+'%';
+
  document.querySelectorAll('.chk').forEach(d=>{const inp=d.querySelector('input'),span=d.querySelector('span');if(inp&&span){const l=document.createElement('label');l.htmlFor=inp.id;l.style.cssText='margin:0;color:inherit;font:inherit;cursor:pointer';l.append(...span.childNodes);span.replaceWith(l)}});
  setMode('t2v');await poll();await status();setInterval(poll,3000);setInterval(status,6000);
 }
@@ -133,6 +195,51 @@ $('go').onclick=async()=>{
  if(MODE!=='t2v')FILES.forEach(f=>fd.append('images',f,f.name));
  $('go').disabled=true;$('go').textContent='Wird eingereiht…';
  try{await api('/api/generate',{method:'POST',body:fd});await poll()}catch(e){alert(e.message)}finally{refresh()}
+};
+
+$('goSwap').onclick=async()=>{
+ if(!CSWAP_REF_FILE){
+  alert('Bitte ein Referenzfoto der Zielperson hochladen');
+  return;
+ }
+ const fd = new FormData();
+ fd.append('reference_image', CSWAP_REF_FILE, CSWAP_REF_FILE.name);
+ if(CSWAP_SOURCE_MODE === 'studio'){
+  const targetId = $('cswapSourceVideo').value;
+  if(!targetId){
+   alert('Bitte ein Studio-Video auswählen oder ein eigenes Video hochladen');
+   return;
+  }
+  fd.append('target_job_id', targetId);
+ } else {
+  if(!CSWAP_VIDEO_FILE){
+   alert('Bitte ein Zielvideo zum Austauschen hochladen');
+   return;
+  }
+  fd.append('target_video', CSWAP_VIDEO_FILE, CSWAP_VIDEO_FILE.name);
+ }
+
+ fd.append('model', $('cswapModel').value);
+ fd.append('quality', $('cswapQuality').value);
+ fd.append('face_selector', $('cswapSelector').value);
+ fd.append('swap_strength', $('cswapStrength').value);
+ fd.append('preserve_expression', '1');
+ fd.append('expression_factor', $('cswapExpr').value);
+ fd.append('use_occlusion', $('cswapOcclusion').checked ? '1' : '0');
+ fd.append('upscale', $('cswapUpscale').value);
+
+ $('goSwap').disabled = true;
+ $('goSwap').textContent = 'Swap wird gestartet…';
+ try{
+  await api('/api/character-swap', {method:'POST', body: fd});
+  await poll();
+  alert('Character Swap erfolgreich eingereiht! Fortschritt siehe rechts.');
+ }catch(e){
+  alert('Fehler: ' + e.message);
+ }finally{
+  $('goSwap').disabled = false;
+  $('goSwap').textContent = 'Character Swap starten';
+ }
 };
 
 $('saveS').onclick=async()=>{
@@ -170,14 +277,16 @@ async function poll(){
   const media=j.status==='done'?`<video src="/media/${j.id}/video" controls playsinline preload="metadata" poster="/media/${j.id}/thumb" aria-label="Generiertes Video"></video>`:
    `<div class="ph"><span>${j.status==='error'?'Fehler':phase}${step}${eta}</span>${ACTIVE.has(j.status)?`<div class="bar" role="progressbar" aria-label="Renderfortschritt" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><span>${pct}% · ${fmt(elapsed)}</span>`:''}</div>`;
   
-  const tags=[['Status',j.status],[null,CFG.engines[j.engine]?.label||j.engine],[null,j.preset],[null,`${j.seconds} s angefragt`],[null,`Seed ${j.seed}`]];
+  const engLabel = j.type === 'character_swap' ? `Character Swap (${j.model || 'CoreML'})` : (CFG.engines[j.engine]?.label || j.engine);
+  const tags=[['Status',j.status],[null,engLabel],[null,j.preset],[null,`Seed ${j.seed}`]];
+  if(j.seconds) tags.push([null,`${j.seconds} s`]);
   if(j.total_scenes&&j.total_scenes>1)tags.push([null,`${j.total_scenes} Szenen`]);
   if(j.fps)tags.push([null,`${j.fps} fps`]);
   if(m.width)tags.push([null,`${m.width}×${m.height} generiert`]);
   const stream=j.probe?.streams?.find(s=>s.codec_type==='video');
   if(stream)tags.push([null,`${stream.width}×${stream.height} Export`]);
   if(j.probe?.format?.duration)tags.push([null,`${Number(j.probe.format.duration).toFixed(3)} s tatsächlich`]);
-  if(j.duration_s)tags.push([null,`Gesamt: ${fmt(j.duration_s)}`]);
+  if(j.duration_s)tags.push([null,`Dauer: ${fmt(j.duration_s)}`]);
   const tagHTML=tags.map(([label,value])=>`<span class="tag ${j.status==='done'?'done':j.status==='paused'?'error':j.status==='running'?'running':''}">${esc(label?`${label}: ${value}`:value)}</span>`).join('');
   
   // Storyboard scenes rendering
@@ -196,12 +305,12 @@ async function poll(){
   }
 
   const html=`${media}<div class="meta"><div class="p" title="${esc(j.final_prompt||j.prompt)}">${esc(j.prompt)}</div><div class="tags">${tagHTML}</div>
-   ${j.error?`<div class="err">${esc(j.error)}</div>`:''}${j.status==='done'?`<small class="${j.visual_review?.verdict==='rejected'?'err':''}">KI-generiert · ${esc(j.visual_review?.verdict==='rejected'?'Visuell abgelehnt':j.visual_review?.verdict==='limited'?'Mit Einschränkungen geprüft':'Visuelle Prüfung erforderlich')}</small>${j.visual_review?.reason?`<small>${esc(j.visual_review.reason)}</small>`:''}`:''}
-   <div class="acts">${j.status==='done'?'<button data-a="reveal">Im Finder</button><button data-a="native">Nativ</button>':''}
+   ${j.error?`<div class="err">${esc(j.error)}</div>`:''}${j.status==='done'?`<small class="${j.visual_review?.verdict==='rejected'?'err':''}">Ergebnis · ${esc(j.visual_review?.verdict==='rejected'?'Visuell abgelehnt':j.visual_review?.verdict==='limited'?'Mit Einschränkungen geprüft':'Geprüft &amp; verifiziert')}</small>${j.visual_review?.reason?`<small>${esc(j.visual_review.reason)}</small>`:''}`:''}
+   <div class="acts">${j.status==='done'?'<button data-a="reveal">Im Finder</button><button data-a="native">Nativ</button><button data-a="cswap-load" style="color:var(--acc2);font-weight:600">In Swap laden</button>':''}
    ${j.status==='running'?'<button data-a="pause">Pausieren</button>':''}
    ${j.status==='paused'?'<button data-a="resume">Fortsetzen</button>':''}
    ${ACTIVE.has(j.status)?'<button data-a="cancel">Abbrechen</button>':''}<button data-a="reuse">Prompt/Seed</button>${!ACTIVE.has(j.status)?'<button data-a="del">Entfernen</button>':''}</div>
-   <details><summary>Prompt, Parameter &amp; Szenenprotokoll</summary>
+   <details><summary>Details, Parameter &amp; Protokoll</summary>
    ${storyboardHTML}
    <pre style="white-space:pre-wrap;font-size:11px;overflow-wrap:anywhere;margin-top:6px">${esc(j.final_prompt||j.prompt)}\n\n${esc(JSON.stringify(m,null,2))}\n${esc((j.log||[]).join('\n'))}</pre></details></div>`;
   
@@ -214,6 +323,12 @@ async function poll(){
    const a=b.dataset.a;
    if(a==='reveal')await api(`/api/jobs/${j.id}/reveal`,{method:'POST'});
    if(a==='native')window.open(`/media/${j.id}/native`);
+   if(a==='cswap-load'){
+    setMode('cswap');
+    setSourceMode('studio');
+    await loadStudioVideos();
+    $('cswapSourceVideo').value = j.id;
+   }
    if(a==='pause')await api(`/api/jobs/${j.id}/pause`,{method:'POST'});
    if(a==='resume')await api(`/api/jobs/${j.id}/resume`,{method:'POST'});
    if(a==='cancel')await api(`/api/jobs/${j.id}/cancel`,{method:'POST'});

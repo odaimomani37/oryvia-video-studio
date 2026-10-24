@@ -30,6 +30,7 @@ import policy as P
 import hardware as HW
 import storyboard as SB
 import longvideo as LV
+import characterswap as CS
 
 APP_NAME = "Oryvia Video Studio"
 PORT = int(os.environ.get("OVS_PORT", "8890"))
@@ -331,6 +332,29 @@ async def run_job(job: dict):
             if s["keep_awake"]:
                 caf = subprocess.Popen(["caffeinate", "-dimsu", "-w", str(os.getpid())])
                 
+            # ROUTING: Character Swap / Face Swap
+            if job.get("type") == "character_swap":
+                job["phase"] = "Character Swap startet"
+                persist_jobs()
+                if s["free_memory_before_render"]:
+                    job["phase"] = "Unified Memory wird freigegeben"
+                    restore = await HW.acquire_memory(session, job)
+                final = await CS.run_character_swap_job(
+                    job=job,
+                    session=session,
+                    track_fn=track,
+                    upload_fn=upload_image,
+                    persist_fn=persist_jobs,
+                    current_tracker=CURRENT
+                )
+                if job.get("cancel_requested"):
+                    raise asyncio.CancelledError()
+                job["output"] = str(final)
+                job["status"] = "done"
+                job["progress"] = 1.0
+                job["phase"] = "Fertig"
+                return
+
             total_seconds = float(job["seconds"])
             
             # ROUTING: Check if long-video multi-scene pipeline is required (> 10s)
@@ -699,6 +723,89 @@ async def api_generate(req):
     return web.json_response({"jobs": created})
 
 
+async def api_character_swap(req):
+    reader = await req.multipart()
+    fields, files = {}, {}
+    updir = SUPPORT / "uploads"
+    updir.mkdir(exist_ok=True)
+    async for part in reader:
+        if part.filename:
+            data = await part.read(decode=False)
+            if len(data) > 200 * 1024 * 1024:
+                return web.json_response({"error": "Datei größer als 200 MB"}, status=413)
+            if not data:
+                continue
+            fname = Path(part.filename).name
+            p = updir / f"{uuid.uuid4().hex[:10]}_{fname}"
+            p.write_bytes(data)
+            if part.name in ("reference_image", "image", "source_image"):
+                try:
+                    with Image.open(p) as im:
+                        im = ImageOps.exif_transpose(im).convert("RGB")
+                        png = p.with_suffix(".png")
+                        im.save(png)
+                    if png != p:
+                        p.unlink()
+                    p = png
+                except Exception:
+                    p.unlink(missing_ok=True)
+                    return web.json_response({"error": f"Referenzfoto nicht lesbar: {fname}"}, status=400)
+                files["reference_image"] = str(p)
+            elif part.name in ("target_video", "target_video_file", "video"):
+                files["target_video"] = str(p)
+        else:
+            fields[part.name] = (await part.text()).strip()
+
+    target_job_id = fields.get("target_job_id")
+    if target_job_id and target_job_id in JOBS and not files.get("target_video"):
+        t_job = JOBS[target_job_id]
+        v_path = t_job.get("output") or t_job.get("native")
+        if v_path and Path(v_path).is_file():
+            files["target_video"] = v_path
+
+    try:
+        cfg = P.validate_character_swap(fields, files, SETTINGS)
+    except ValueError as exc:
+        for fpath in files.values():
+            Path(fpath).unlink(missing_ok=True)
+        return web.json_response({"error": str(exc)}, status=400)
+
+    jid = uuid.uuid4().hex[:12]
+    job = {
+        **cfg,
+        "id": jid,
+        "created": time.time(),
+        "status": "queued",
+        "phase": "In Warteschlange",
+        "progress": 0.0,
+        "log": [],
+        "settings": dict(SETTINGS)
+    }
+    JOBS[jid] = job
+    if QUEUE:
+        await QUEUE.put(jid)
+    persist_jobs()
+    return web.json_response(public(job))
+
+
+async def api_source_videos(req):
+    videos = []
+    for j in sorted(JOBS.values(), key=lambda x: -x["created"]):
+        if j.get("status") == "done" and (j.get("output") or j.get("native")):
+            p = j.get("output") or j.get("native")
+            if p and Path(p).is_file():
+                videos.append({
+                    "id": j["id"],
+                    "title": j.get("prompt", "Video")[:80],
+                    "engine": j.get("engine", "ltx"),
+                    "duration": j.get("duration_s", 5),
+                    "created": j["created"],
+                    "path": str(p),
+                    "thumb": f"/media/{j['id']}/thumb" if j.get("thumb") else None
+                })
+    return web.json_response({"videos": videos[:50]})
+
+
 async def api_jobs(req):
     jobs = sorted((public(j) for j in JOBS.values()), key=lambda j: -j["created"])[:200]
     return web.json_response({"jobs": jobs, "current": CURRENT["job"]})
@@ -945,11 +1052,13 @@ async def local_only(req, handler):
 
 
 def make_app():
-    app = web.Application(client_max_size=100 * 1024 ** 2, middlewares=[local_only])
+    app = web.Application(client_max_size=250 * 1024 ** 2, middlewares=[local_only])
     app.router.add_get("/", index)
     app.router.add_get("/api/config", api_config)
     app.router.add_post("/api/settings", api_settings)
     app.router.add_post("/api/generate", api_generate)
+    app.router.add_post("/api/character-swap", api_character_swap)
+    app.router.add_get("/api/character-swap/source-videos", api_source_videos)
     app.router.add_get("/api/jobs", api_jobs)
     app.router.add_get("/api/jobs/{id}", api_job)
     app.router.add_post("/api/jobs/{id}/pause", api_pause)
