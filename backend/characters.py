@@ -80,11 +80,13 @@ def describe_hair_tone(rgb: Any) -> str:
         if r > b + 15:
             return "dark brown"
         return "dark chestnut"
-    elif brightness < 150:
-        if r > b + 25:
+    elif brightness < 165:
+        if r > 130 and r > b + 35 and g > b + 10:
+            return "warm golden blonde / honey blonde"
+        elif r > b + 25:
             return "auburn reddish-brown"
         return "medium brown"
-    elif brightness < 210:
+    elif brightness < 215:
         return "golden blonde"
     else:
         return "light platinum / silver"
@@ -182,6 +184,20 @@ class TurnaroundProcessor:
                 # Find precise figure bounding box within cell
                 y_idx, x_idx = np.where(cell_mask)
                 if len(y_idx) > 20 and len(x_idx) > 20:
+                    fig_ymin, fig_ymax = int(y_idx.min()), int(y_idx.max())
+
+                    # Check if there is a text label at the very bottom separated by whitespace gap
+                    if fig_ymax > cell_img.height * 0.85:
+                        row_act = np.sum(cell_mask, axis=1)
+                        s_start = int(cell_img.height * 0.82)
+                        s_end = int(cell_img.height * 0.96)
+                        gaps = np.where(row_act[s_start:s_end] <= 2)[0]
+                        if len(gaps) > 0:
+                            cut_y = s_start + int(gaps[0])
+                            if np.sum(row_act[:cut_y]) > 200:
+                                cell_mask[cut_y:, :] = False
+                                y_idx, x_idx = np.where(cell_mask)
+
                     fig_ymin, fig_ymax = int(y_idx.min()), int(y_idx.max())
                     fig_xmin, fig_xmax = int(x_idx.min()), int(x_idx.max())
                     fig_h = fig_ymax - fig_ymin
