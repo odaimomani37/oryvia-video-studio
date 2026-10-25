@@ -1,8 +1,23 @@
 'use strict';
 let CFG, MODE='t2v', FILES=[], URLS=[], busyPoll=false;
-let CSWAP_REF_FILE=null, CSWAP_VIDEO_FILE=null, CSWAP_SOURCE_MODE='studio';
+let CSWAP_PORT_FILE=null, CSWAP_TURN_FILE=null, CSWAP_VIDEO_FILE=null, CSWAP_SOURCE_MODE='studio';
+let CHARACTERS=[], ACTIVE_SWAP_CHAR_ID='', ACTIVE_GEN_CHAR_ID='', REF_MODE='face_body';
+let CSWAP_TURN_VIEWS=[], CUSTOM_ANGLE_MAP=[0, 45, 90, 135, 180, 225, 270, 315];
+
 const $=id=>document.getElementById(id);
 const ACTIVE=new Set(['queued','running','cancelling','paused']);
+
+const CANONICAL_ANGLES = [
+  {angle: 0, label: '0° Front (Vorderansicht)'},
+  {angle: 45, label: '45° Front 3/4 Left'},
+  {angle: 90, label: '90° Left Profile'},
+  {angle: 135, label: '135° Rear 3/4 Left'},
+  {angle: 180, label: '180° Back (Rückansicht)'},
+  {angle: 225, label: '225° Rear 3/4 Right'},
+  {angle: 270, label: '270° Right Profile'},
+  {angle: 315, label: '315° Front 3/4 Right'}
+];
+
 const HINTS={
  ltx:'<b>LTX-2.5 22B</b> · lokale Text-/Bild-zu-Video-Generierung mit Audio. Offizieller Distilled-Zweipass: 8 Steps + x2-Latent-Upscaler + 3 Steps. Bis zu 30 Minuten Videolänge via automatischer Szenen-Pipeline, Last-Frame-Conditioning & nahtlosem Concat.',
  wan5:'<b>Wan 2.2 TI2V 5B</b> · kompakter, vollständig lokaler Text-/Bild-zu-Video-Modus. Apache 2.0. Keine generierte Tonspur. Multi-Scene-Unterstützung bis zu 30 Minuten.',
@@ -25,13 +40,432 @@ const PRESET_DURATIONS = [
  ['custom', 'Individuell (5–1.800 s)…']
 ];
 
-// All API/user strings are escaped for both text and quoted attributes before innerHTML.
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function optionList(sel, items, value){
  sel.replaceChildren(...items.map(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;return o}));
  if([...sel.options].some(o=>o.value===String(value)))sel.value=value;
 }
 function defaultPreset(e){return CFG.settings[e==='h3ref'?'h3_preset':`${e}_preset`]||Object.keys(CFG.engines[e].presets)[0]}
+
+function fmt(s){
+ s=Math.max(0,Math.round(s||0));
+ return s>=3600?`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`:s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`;
+}
+
+async function api(path,options){
+ const response=await fetch(path,options);let data;
+ try{data=await response.json()}catch{throw new Error(`HTTP ${response.status}`)}
+ if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);return data;
+}
+
+// ======================================================================
+// Character Library Management & Data Loading
+// ======================================================================
+
+async function loadCharacters(){
+ try{
+  const res = await api('/api/characters');
+  CHARACTERS = res.characters || [];
+  $('charCountBadge').textContent = CHARACTERS.length;
+
+  // Populate CSwap dropdown
+  const cswapSel = $('cswapCharSelect');
+  cswapSel.replaceChildren(new Option('Eigene Uploads / Neuer Charakter', ''));
+  CHARACTERS.forEach(c => {
+   const opt = document.createElement('option');
+   opt.value = c.id;
+   opt.textContent = `${c.name} (${c.reference_mode === 'face_only' ? 'Face' : c.reference_mode === 'body_only' ? 'Body' : 'Face+Body'})`;
+   cswapSel.appendChild(opt);
+  });
+  if(ACTIVE_SWAP_CHAR_ID) cswapSel.value = ACTIVE_SWAP_CHAR_ID;
+
+  // Populate Gen dropdown
+  const genSel = $('genCharSelect');
+  genSel.replaceChildren(new Option('Kein Charakter (Freie Prompt-Generierung)', ''));
+  CHARACTERS.forEach(c => {
+   const opt = document.createElement('option');
+   opt.value = c.id;
+   opt.textContent = `👤 ${c.name} (Identity Lock)`;
+   genSel.appendChild(opt);
+  });
+  if(ACTIVE_GEN_CHAR_ID) genSel.value = ACTIVE_GEN_CHAR_ID;
+
+  renderCharLibraryGrid();
+ }catch(e){
+  console.error('Konnte Charaktere nicht laden:', e);
+ }
+}
+
+function renderCharLibraryGrid(){
+ const grid = $('charLibGrid');
+ const empty = $('charLibEmpty');
+ if(!CHARACTERS.length){
+  empty.style.display = 'block';
+  grid.replaceChildren();
+  return;
+ }
+ empty.style.display = 'none';
+ grid.replaceChildren(...CHARACTERS.map(c => {
+  const card = document.createElement('div');
+  card.className = 'charCard';
+
+  const dateStr = c.created_at ? new Date(c.created_at * 1000).toLocaleDateString('de-DE') : '';
+  const modeLabel = c.reference_mode === 'face_only' ? 'Face Only' : c.reference_mode === 'body_only' ? 'Body Only' : 'Face + Body';
+
+  card.innerHTML = `
+   <div class="charStrip">
+     <img class="charPortraitThumb" src="/api/characters/${c.id}/portrait" alt="${esc(c.name)} Portrait" onerror="this.src='/static/help.html'">
+     <div class="charTurnStrip">
+       ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<img src="/api/characters/${c.id}/views/${a}" alt="${a}°" onerror="this.style.opacity=0.3">`).join('')}
+     </div>
+   </div>
+   <div class="charCardBody">
+     <div style="display:flex;justify-content:space-between;align-items:center">
+       <b style="font-size:14px;color:var(--txt)">${esc(c.name)}</b>
+       <span class="tag done" style="font-size:10px">Lock Aktiv</span>
+     </div>
+     <div style="font-size:11px;color:var(--mut);line-height:1.3">${esc(c.description || 'Keine Beschreibung')}</div>
+     <div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0">
+       <span class="tag">${modeLabel}</span>
+       <span class="tag">Face: ${(c.face_strength*100).toFixed(0)}%</span>
+       <span class="tag">Body: ${(c.body_strength*100).toFixed(0)}%</span>
+       <span class="tag">${c.views_count || 8} Ansichten</span>
+     </div>
+     <div class="acts" style="margin-top:auto">
+       <button data-act="load-swap" data-id="${c.id}" style="color:var(--acc2);font-weight:600">In Swap laden</button>
+       <button data-act="load-gen" data-id="${c.id}" style="color:var(--ok);font-weight:600">In Generator</button>
+       <button data-act="dup" data-id="${c.id}">Kopieren</button>
+       <button data-act="del" data-id="${c.id}" style="color:var(--err)">Löschen</button>
+     </div>
+   </div>
+  `;
+
+  card.querySelectorAll('button').forEach(b => {
+   b.onclick = async () => {
+    const act = b.dataset.act;
+    const cid = b.dataset.id;
+    if(act === 'load-swap'){
+     selectSwapCharacter(cid);
+     closeCharLibrary();
+     setMode('cswap');
+    } else if(act === 'load-gen'){
+     selectGenCharacter(cid);
+     closeCharLibrary();
+     if(MODE === 'cswap') setMode('t2v');
+    } else if(act === 'dup'){
+     try{
+      await api(`/api/characters/${cid}/duplicate`, {method:'POST'});
+      await loadCharacters();
+     }catch(e){ alert(e.message); }
+    } else if(act === 'del'){
+     if(confirm(`Charakter "${c.name}" wirklich dauerhaft löschen?`)){
+      try{
+       await api(`/api/characters/${cid}`, {method:'DELETE'});
+       if(ACTIVE_SWAP_CHAR_ID === cid) clearSwapCharacter();
+       if(ACTIVE_GEN_CHAR_ID === cid) clearGenCharacter();
+       await loadCharacters();
+      }catch(e){ alert(e.message); }
+     }
+    }
+   };
+  });
+
+  return card;
+ }));
+}
+
+async function selectSwapCharacter(charId){
+ if(!charId){
+  clearSwapCharacter();
+  return;
+ }
+ try{
+  const char = await api(`/api/characters/${charId}`);
+  ACTIVE_SWAP_CHAR_ID = char.id;
+  $('cswapCharSelect').value = char.id;
+  $('cswapActiveCharBadge').style.display = 'block';
+  $('cswapActiveCharName').textContent = char.name;
+
+  // Set Portrait preview
+  $('cswapRefImg').src = `/api/characters/${char.id}/portrait?t=${Date.now()}`;
+  $('cswapRefPreview').style.display = 'flex';
+  if(char.face_analysis){
+   renderFaceAnalysis(char.face_analysis);
+  }
+
+  // Set 8-View Turnaround preview
+  if(char.views){
+   const viewList = Object.values(char.views).sort((a,b)=>a.angle-b.angle);
+   renderTurnaroundViews(viewList.map((v, i) => ({
+    index: i,
+    angle: v.angle,
+    name: v.name,
+    label: v.label,
+    data_url: `/api/characters/${char.id}/views/${v.angle}?t=${Date.now()}`
+   })));
+   if(char.body_analysis){
+    renderBodyAnalysis(char.body_analysis);
+   }
+   $('cswapTurnPreviewBox').style.display = 'block';
+  }
+
+  // Set mode & settings
+  setRefMode(char.reference_mode || 'face_body');
+  $('cswapFaceStrength').value = char.face_strength || 0.95;
+  $('cswapFaceStrengthVal').textContent = (+char.face_strength || 0.95).toFixed(2);
+  $('cswapBodyStrength').value = char.body_strength || 0.90;
+  $('cswapBodyStrengthVal').textContent = (+char.body_strength || 0.90).toFixed(2);
+  $('cswapIdentityLock').checked = char.identity_lock !== false;
+  $('cswapPriority').value = char.priority || 'balanced';
+  $('cswapTemporal').value = char.temporal_consistency || 0.90;
+  $('cswapTemporalVal').textContent = (+char.temporal_consistency || 0.90).toFixed(2);
+  $('cswapNaturalMotion').checked = char.natural_motion !== false;
+
+  // Clear manual file objects since character references take precedence
+  CSWAP_PORT_FILE = null;
+  CSWAP_TURN_FILE = null;
+ }catch(e){
+  console.error('Fehler beim Laden des Charakters:', e);
+ }
+}
+
+function clearSwapCharacter(){
+ ACTIVE_SWAP_CHAR_ID = '';
+ $('cswapCharSelect').value = '';
+ $('cswapActiveCharBadge').style.display = 'none';
+ $('cswapActiveCharName').textContent = '';
+ $('cswapRefPreview').style.display = 'none';
+ $('cswapTurnPreviewBox').style.display = 'none';
+ $('cswapRefImg').src = '';
+ CSWAP_PORT_FILE = null;
+ CSWAP_TURN_FILE = null;
+ CSWAP_TURN_VIEWS = [];
+}
+
+function selectGenCharacter(charId){
+ ACTIVE_GEN_CHAR_ID = charId;
+ $('genCharSelect').value = charId;
+ if(!charId){
+  $('genCharInfo').style.display = 'none';
+  return;
+ }
+ const char = CHARACTERS.find(c => c.id === charId);
+ if(char){
+  $('genCharInfo').style.display = 'flex';
+  $('genCharSummary').textContent = `${char.name} · ${char.reference_mode === 'face_only' ? 'Face' : char.reference_mode === 'body_only' ? 'Body' : 'Face+Body'} Lock`;
+ }
+}
+
+function clearGenCharacter(){
+ ACTIVE_GEN_CHAR_ID = '';
+ $('genCharSelect').value = '';
+ $('genCharInfo').style.display = 'none';
+}
+
+function openCharLibrary(){
+ $('charLibModal').style.display = 'flex';
+ renderCharLibraryGrid();
+}
+
+function closeCharLibrary(){
+ $('charLibModal').style.display = 'none';
+}
+
+// ======================================================================
+// Reference Modes (Face Only, Body Only, Face + Body)
+// ======================================================================
+
+function setRefMode(mode){
+ REF_MODE = mode;
+ document.querySelectorAll('#refModeTabs button').forEach(b => {
+  const on = b.dataset.rmode === mode;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on);
+ });
+
+ const secPort = $('secPortrait');
+ const secTurn = $('secTurnaround');
+ const hint = $('refModeHint');
+
+ if(mode === 'face_only'){
+  secPort.style.opacity = '1';
+  secTurn.style.opacity = '0.45';
+  hint.innerHTML = '<b>Face Only</b>: Verwendet ausschließlich das hochauflösende Porträtfoto zur Gesichtsidentitätsbestimmung.';
+ } else if(mode === 'body_only'){
+  secPort.style.opacity = '0.45';
+  secTurn.style.opacity = '1';
+  hint.innerHTML = '<b>Body Only</b>: Verwendet ausschließlich das 8-View Turnaround Sheet zur Körper- und Haltungsdefinition.';
+ } else {
+  secPort.style.opacity = '1';
+  secTurn.style.opacity = '1';
+  hint.innerHTML = '<b>Face + Body</b>: Porträtfoto definiert die Gesichtsidentität, Turnaround Sheet steuert Körperbau, Proportionen &amp; Mehrwinkel-Perspektiven.';
+ }
+}
+
+// ======================================================================
+// Live Analysis Rendering
+// ======================================================================
+
+function renderFaceAnalysis(fa){
+ const box = $('portAnalysisSummary');
+ if(!fa){ box.innerHTML = ''; return; }
+ const skinHex = fa.skin_tone_hex || '#d0a080';
+ box.innerHTML = `
+  <div class="analysisRow"><span>Hautton:</span> <span><span class="colorSwatch" style="background:${skinHex}"></span><b>${esc(fa.skin_tone_desc || 'Natürlich')}</b></span></div>
+  <div class="analysisRow"><span>Haar:</span> <b>${esc(fa.hair_tone_desc || 'Dunkel')}</b></div>
+  <div class="analysisRow"><span>Kiefer / Kontur:</span> <b>${esc(fa.jawline_structure || 'Definiert')}</b></div>
+  <div class="analysisRow"><span>Hautstruktur:</span> <span style="color:var(--ok)">Poren &amp; Textur geschützt ✓</span></div>
+ `;
+}
+
+function renderBodyAnalysis(ba){
+ const box = $('bodyAnalysisSummary');
+ if(!ba){ box.innerHTML = ''; return; }
+ box.innerHTML = `
+  <div style="font-weight:600;color:var(--acc2);margin-bottom:4px">Körperanalyse &amp; Proportionen:</div>
+  <div class="analysisRow"><span>Körperbau:</span> <b>${esc(ba.build_physique || 'Ausgewogen')}</b></div>
+  <div class="analysisRow"><span>Schulter / Taille:</span> <b>${ba.shoulder_to_waist_ratio || '1.25'} Ratio</b></div>
+  <div class="analysisRow"><span>Taille / Hüfte:</span> <b>${ba.waist_to_hip_ratio || '0.80'} Ratio</b></div>
+  <div class="analysisRow"><span>Körpergröße (relativ):</span> <b>${ba.head_body_ratio || '1:7.5 heads'} (${ba.height_px || 800}px)</b></div>
+  <div class="analysisRow"><span>Haltung:</span> <span style="color:var(--ok)">Aufrecht, anatomisch konsistent ✓</span></div>
+ `;
+}
+
+function renderTurnaroundViews(views){
+ CSWAP_TURN_VIEWS = views;
+ const grid = $('turnViewsGrid');
+ grid.replaceChildren(...views.map((v, i) => {
+  const tile = document.createElement('div');
+  tile.className = 'viewTile';
+
+  const img = document.createElement('img');
+  img.src = v.data_url;
+  img.alt = v.label || `${v.angle}°`;
+
+  const lbl = document.createElement('div');
+  lbl.className = 'angleLabel';
+  lbl.textContent = `${v.angle}°`;
+
+  // Select for manual angle correction
+  const sel = document.createElement('select');
+  CANONICAL_ANGLES.forEach(ca => {
+   const opt = document.createElement('option');
+   opt.value = ca.angle;
+   opt.textContent = `${ca.angle}°`;
+   if(ca.angle === v.angle) opt.selected = true;
+   sel.appendChild(opt);
+  });
+  sel.onchange = e => {
+   v.angle = parseInt(e.target.value, 10);
+   lbl.textContent = `${v.angle}°`;
+   CUSTOM_ANGLE_MAP[i] = v.angle;
+  };
+
+  tile.append(img, lbl, sel);
+  return tile;
+ }));
+}
+
+// ======================================================================
+// File Upload & Live Client-Server Processing
+// ======================================================================
+
+async function handlePortraitUpload(file){
+ if(!file) return;
+ CSWAP_PORT_FILE = file;
+ $('cswapRefImg').src = URL.createObjectURL(file);
+ $('cswapRefPreview').style.display = 'flex';
+ $('portResBadge').textContent = 'Analyse läuft…';
+
+ try{
+  const fd = new FormData();
+  fd.append('portrait', file, file.name);
+  const res = await api('/api/characters/analyze-portrait', {method:'POST', body: fd});
+  if(res.face_analysis){
+   renderFaceAnalysis(res.face_analysis);
+   $('portResBadge').textContent = `${file.name} (${res.face_analysis.portrait_width}×${res.face_analysis.portrait_height})`;
+  }
+ }catch(e){
+  $('portResBadge').textContent = 'Analyse fehlgeschlagen';
+  console.error('Portrait-Analyse Fehler:', e);
+ }
+}
+
+async function handleTurnaroundUpload(file){
+ if(!file) return;
+ CSWAP_TURN_FILE = file;
+ $('turnResBadge').textContent = 'Analysiere 8 Perspektiven…';
+
+ try{
+  const fd = new FormData();
+  fd.append('turnaround', file, file.name);
+  fd.append('angle_map', JSON.stringify(CUSTOM_ANGLE_MAP));
+  const res = await api('/api/characters/analyze-turnaround', {method:'POST', body: fd});
+  if(res.views && res.views.length){
+   renderTurnaroundViews(res.views);
+   if(res.body_analysis) renderBodyAnalysis(res.body_analysis);
+   $('cswapTurnPreviewBox').style.display = 'block';
+   $('turnResBadge').textContent = `8 Ansichten extrahiert ✓`;
+  }
+ }catch(e){
+  $('turnResBadge').textContent = 'Auto-Slicing Fehler';
+  alert('Turnaround-Sheet konnte nicht zerlegt werden: ' + e.message);
+ }
+}
+
+async function saveCurrentAsCharacter(){
+ const name = $('newCharName').value.trim();
+ if(!name){
+  alert('Bitte einen Namen für den Charakter eingeben (z. B. "Model 01")');
+  $('newCharName').focus();
+  return;
+ }
+ if(!CSWAP_PORT_FILE && !ACTIVE_SWAP_CHAR_ID){
+  alert('Bitte zuerst ein hochauflösendes Porträtfoto (Portrait Reference) hochladen');
+  return;
+ }
+ if(!CSWAP_TURN_FILE && !ACTIVE_SWAP_CHAR_ID){
+  alert('Bitte zuerst ein 8-View Turnaround Sheet (Multi-Angle Body Reference) hochladen');
+  return;
+ }
+
+ const btn = $('btnSaveCharacter');
+ btn.disabled = true;
+ btn.textContent = 'Speichere Charakter…';
+
+ try{
+  const fd = new FormData();
+  fd.append('name', name);
+  fd.append('description', $('newCharDesc').value.trim());
+  fd.append('reference_mode', REF_MODE);
+  fd.append('face_strength', $('cswapFaceStrength').value);
+  fd.append('body_strength', $('cswapBodyStrength').value);
+  fd.append('identity_lock', $('cswapIdentityLock').checked ? '1' : '0');
+  fd.append('priority', $('cswapPriority').value);
+  fd.append('temporal_consistency', $('cswapTemporal').value);
+  fd.append('natural_motion', $('cswapNaturalMotion').checked ? '1' : '0');
+  fd.append('angle_map', JSON.stringify(CUSTOM_ANGLE_MAP));
+
+  if(CSWAP_PORT_FILE) fd.append('portrait', CSWAP_PORT_FILE, CSWAP_PORT_FILE.name);
+  if(CSWAP_TURN_FILE) fd.append('turnaround', CSWAP_TURN_FILE, CSWAP_TURN_FILE.name);
+
+  const newChar = await api('/api/characters', {method:'POST', body: fd});
+  await loadCharacters();
+  selectSwapCharacter(newChar.id);
+  $('newCharName').value = '';
+  $('newCharDesc').value = '';
+  alert(`Charakter "${newChar.name}" wurde dauerhaft gespeichert und kann ab sofort in allen Videos wiederverwendet werden!`);
+ }catch(e){
+  alert('Fehler beim Speichern des Charakters: ' + e.message);
+ }finally{
+  btn.disabled = false;
+  btn.textContent = 'Charakter dauerhaft speichern';
+ }
+}
+
+// ======================================================================
+// App Engine Refresh & View Logic
+// ======================================================================
 
 function refresh(){
  if(MODE === 'cswap') return;
@@ -126,16 +560,9 @@ function addFiles(list){
  drawThumbs();
 }
 
-async function api(path,options){
- const response=await fetch(path,options);let data;
- try{data=await response.json()}catch{throw new Error(`HTTP ${response.status}`)}
- if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);return data;
-}
-
-function fmt(s){
- s=Math.max(0,Math.round(s||0));
- return s>=3600?`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`:s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`;
-}
+// ======================================================================
+// App Boot & Event Listeners
+// ======================================================================
 
 async function boot(){
  CFG=await api('/api/config');
@@ -152,22 +579,55 @@ async function boot(){
  $('customSlider').oninput=e=>syncCustomDur(e.target.value);
  $('customSeconds').oninput=e=>syncCustomDur(e.target.value);
  $('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+
  const drop=$('drop');drop.onclick=()=>$('file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};drop.ondragleave=()=>drop.classList.remove('hover');
  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');addFiles(e.dataTransfer.files)};
 
- // Character Swap bindings
+ // Character Library modal triggers
+ $('btnOpenCharLibHeader').onclick = openCharLibrary;
+ $('btnManageCharsGen').onclick = openCharLibrary;
+ $('btnOpenCharLibSwap').onclick = openCharLibrary;
+ $('btnCloseCharLib').onclick = closeCharLibrary;
+ $('btnModalNewChar').onclick = () => { closeCharLibrary(); setMode('cswap'); clearSwapCharacter(); };
+
+ // Character selection dropdowns
+ $('genCharSelect').onchange = e => selectGenCharacter(e.target.value);
+ $('cswapCharSelect').onchange = e => selectSwapCharacter(e.target.value);
+
+ // Three Reference Mode buttons
+ document.querySelectorAll('#refModeTabs button').forEach(b => {
+  b.onclick = () => setRefMode(b.dataset.rmode);
+ });
+
+ // Portrait Upload
+ const pDrop = $('cswapRefDrop');
+ const pFile = $('cswapRefFile');
+ pDrop.onclick = () => pFile.click();
+ pDrop.ondragover = e => { e.preventDefault(); pDrop.classList.add('hover'); };
+ pDrop.ondragleave = () => pDrop.classList.remove('hover');
+ pDrop.ondrop = e => { e.preventDefault(); pDrop.classList.remove('hover'); if(e.dataTransfer.files[0]) handlePortraitUpload(e.dataTransfer.files[0]); };
+ pFile.onchange = e => { if(e.target.files[0]) handlePortraitUpload(e.target.files[0]); };
+
+ // Turnaround Sheet Upload
+ const tDrop = $('cswapTurnDrop');
+ const tFile = $('cswapTurnFile');
+ tDrop.onclick = () => tFile.click();
+ tDrop.ondragover = e => { e.preventDefault(); tDrop.classList.add('hover'); };
+ tDrop.ondragleave = () => tDrop.classList.remove('hover');
+ tDrop.ondrop = e => { e.preventDefault(); tDrop.classList.remove('hover'); if(e.dataTransfer.files[0]) handleTurnaroundUpload(e.dataTransfer.files[0]); };
+ tFile.onchange = e => { if(e.target.files[0]) handleTurnaroundUpload(e.target.files[0]); };
+
+ $('btnResetAngleOrder').onclick = () => {
+  CUSTOM_ANGLE_MAP = [0, 45, 90, 135, 180, 225, 270, 315];
+  if(CSWAP_TURN_FILE) handleTurnaroundUpload(CSWAP_TURN_FILE);
+ };
+
+ $('btnSaveCharacter').onclick = saveCurrentAsCharacter;
+
+ // Video source buttons
  $('btnSourceStudio').onclick=()=>setSourceMode('studio');
  $('btnSourceUpload').onclick=()=>setSourceMode('upload');
-
- $('cswapRefDrop').onclick=()=>$('cswapRefFile').click();
- $('cswapRefFile').onchange=e=>{
-  if(e.target.files && e.target.files[0]){
-   CSWAP_REF_FILE = e.target.files[0];
-   $('cswapRefImg').src = URL.createObjectURL(CSWAP_REF_FILE);
-   $('cswapRefPreview').style.display = 'flex';
-  }
- };
 
  $('cswapVideoDrop').onclick=()=>$('cswapVideoFile').click();
  $('cswapVideoFile').onchange=e=>{
@@ -177,33 +637,62 @@ async function boot(){
   }
  };
 
- $('cswapStrength').oninput=e=>$('cswapStrengthVal').textContent=(+e.target.value).toFixed(2);
+ // Sliders
+ $('cswapFaceStrength').oninput=e=>$('cswapFaceStrengthVal').textContent=(+e.target.value).toFixed(2);
+ $('cswapBodyStrength').oninput=e=>$('cswapBodyStrengthVal').textContent=(+e.target.value).toFixed(2);
+ $('cswapTemporal').oninput=e=>$('cswapTemporalVal').textContent=(+e.target.value).toFixed(2);
  $('cswapExpr').oninput=e=>$('cswapExprVal').textContent=e.target.value+'%';
 
  document.querySelectorAll('.chk').forEach(d=>{const inp=d.querySelector('input'),span=d.querySelector('span');if(inp&&span){const l=document.createElement('label');l.htmlFor=inp.id;l.style.cssText='margin:0;color:inherit;font:inherit;cursor:pointer';l.append(...span.childNodes);span.replaceWith(l)}});
- setMode('t2v');await poll();await status();setInterval(poll,3000);setInterval(status,6000);
+
+ setMode('t2v');
+ await loadCharacters();
+ await poll();
+ await status();
+ setInterval(poll,3000);
+ setInterval(status,6000);
 }
+
+// ======================================================================
+// Video Generation Execution
+// ======================================================================
 
 $('go').onclick=async()=>{
  if(!$('prompt').value.trim()){$('prompt').focus();return}
- if(MODE!=='t2v'&&!FILES.length){alert('Bitte ein Bild hinzufügen');return}
+ if(MODE!=='t2v'&&!FILES.length&&!ACTIVE_GEN_CHAR_ID){alert('Bitte ein Bild hinzufügen oder einen Charakter auswählen');return}
  const fd=new FormData();
  const dur = $('seconds').value === 'custom' ? $('customSeconds').value : $('seconds').value;
  fd.append('seconds', dur);
  for(const key of ['prompt','engine','preset','aspect','count','seed','upscale','fps','transition'])fd.append(key,$(key).value);
  fd.append('enhance',$('enhance').checked?'1':'0');fd.append('use_last_frame',$('lastframe').checked?'1':'0');
+ if(ACTIVE_GEN_CHAR_ID) fd.append('character_id', ACTIVE_GEN_CHAR_ID);
  if(MODE!=='t2v')FILES.forEach(f=>fd.append('images',f,f.name));
+
  $('go').disabled=true;$('go').textContent='Wird eingereiht…';
- try{await api('/api/generate',{method:'POST',body:fd});await poll()}catch(e){alert(e.message)}finally{refresh()}
+ try{
+  await api('/api/generate',{method:'POST',body:fd});
+  await poll();
+ }catch(e){
+  alert(e.message);
+ }finally{
+  refresh();
+ }
 };
 
 $('goSwap').onclick=async()=>{
- if(!CSWAP_REF_FILE){
-  alert('Bitte ein Referenzfoto der Zielperson hochladen');
-  return;
- }
  const fd = new FormData();
- fd.append('reference_image', CSWAP_REF_FILE, CSWAP_REF_FILE.name);
+
+ if(ACTIVE_SWAP_CHAR_ID){
+  fd.append('character_id', ACTIVE_SWAP_CHAR_ID);
+ } else {
+  if(!CSWAP_PORT_FILE && REF_MODE !== 'body_only'){
+   alert('Bitte ein Porträtfoto für die Gesichtsidentität hochladen oder einen Charakter wählen');
+   return;
+  }
+  if(CSWAP_PORT_FILE) fd.append('reference_image', CSWAP_PORT_FILE, CSWAP_PORT_FILE.name);
+  if(CSWAP_TURN_FILE) fd.append('turnaround_sheet', CSWAP_TURN_FILE, CSWAP_TURN_FILE.name);
+ }
+
  if(CSWAP_SOURCE_MODE === 'studio'){
   const targetId = $('cswapSourceVideo').value;
   if(!targetId){
@@ -219,10 +708,17 @@ $('goSwap').onclick=async()=>{
   fd.append('target_video', CSWAP_VIDEO_FILE, CSWAP_VIDEO_FILE.name);
  }
 
+ fd.append('reference_mode', REF_MODE);
  fd.append('model', $('cswapModel').value);
  fd.append('quality', $('cswapQuality').value);
  fd.append('face_selector', $('cswapSelector').value);
- fd.append('swap_strength', $('cswapStrength').value);
+ fd.append('face_strength', $('cswapFaceStrength').value);
+ fd.append('body_strength', $('cswapBodyStrength').value);
+ fd.append('swap_strength', $('cswapFaceStrength').value);
+ fd.append('identity_lock', $('cswapIdentityLock').checked ? '1' : '0');
+ fd.append('priority', $('cswapPriority').value);
+ fd.append('temporal_consistency', $('cswapTemporal').value);
+ fd.append('natural_motion', $('cswapNaturalMotion').checked ? '1' : '0');
  fd.append('preserve_expression', '1');
  fd.append('expression_factor', $('cswapExpr').value);
  fd.append('use_occlusion', $('cswapOcclusion').checked ? '1' : '0');
@@ -233,7 +729,7 @@ $('goSwap').onclick=async()=>{
  try{
   await api('/api/character-swap', {method:'POST', body: fd});
   await poll();
-  alert('Character Swap erfolgreich eingereiht! Fortschritt siehe rechts.');
+  alert('Multi-Angle Character Swap erfolgreich eingereiht! Fortschritt siehe rechts.');
  }catch(e){
   alert('Fehler: ' + e.message);
  }finally{
@@ -259,6 +755,10 @@ $('saveS').onclick=async()=>{
  }catch(e){alert(e.message)}
 };
 
+// ======================================================================
+// Job Polling & UI Rendering
+// ======================================================================
+
 const SEEN=new Map();
 async function poll(){
  if(busyPoll)return;busyPoll=true;
@@ -279,6 +779,9 @@ async function poll(){
   
   const engLabel = j.type === 'character_swap' ? `Character Swap (${j.model || 'CoreML'})` : (CFG.engines[j.engine]?.label || j.engine);
   const tags=[['Status',j.status],[null,engLabel],[null,j.preset],[null,`Seed ${j.seed}`]];
+  if(j.character_name) tags.push(['Charakter', j.character_name]);
+  if(j.reference_mode) tags.push(['Modus', j.reference_mode]);
+  if(j.identity_lock) tags.push([null, 'Identity Lock ✓']);
   if(j.seconds) tags.push([null,`${j.seconds} s`]);
   if(j.total_scenes&&j.total_scenes>1)tags.push([null,`${j.total_scenes} Szenen`]);
   if(j.fps)tags.push([null,`${j.fps} fps`]);
@@ -340,5 +843,23 @@ async function poll(){
  }catch(e){$('empty').textContent=`Verbindung unterbrochen: ${e.message}`}finally{busyPoll=false}
 }
 
-async function status(){try{const s=await api('/api/status');$('cdot').classList.toggle('on',s.comfy);$('cst').textContent=s.current?'rechnet':s.comfy?'bereit':'bei Bedarf';$('gpu').textContent=s.gpu==null?'–':s.gpu+'%';$('mem').textContent=s.mem_free_pct==null?'–':s.mem_free_pct+'%';$('mem').title=s.swap;$('q').textContent=s.queue+(s.current?' +1':'');const latest=await api('/api/config');const eng=$('engine').value;const changed=CFG.engines[eng].available!==latest.engines[eng].available;CFG.engines=latest.engines;if(changed)refresh()}catch{$('cst').textContent='offline'}}
+async function status(){
+ try{
+  const s=await api('/api/status');
+  $('cdot').classList.toggle('on',s.comfy);
+  $('cst').textContent=s.current?'rechnet':s.comfy?'bereit':'bei Bedarf';
+  $('gpu').textContent=s.gpu==null?'–':s.gpu+'%';
+  $('mem').textContent=s.mem_free_pct==null?'–':s.mem_free_pct+'%';
+  $('mem').title=s.swap;
+  $('q').textContent=s.queue+(s.current?' +1':'');
+  const latest=await api('/api/config');
+  const eng=$('engine').value;
+  const changed=CFG.engines[eng].available!==latest.engines[eng].available;
+  CFG.engines=latest.engines;
+  if(changed)refresh();
+ }catch{
+  $('cst').textContent='offline';
+ }
+}
+
 boot().catch(e=>{$('empty').textContent=e.message;console.error(e)});

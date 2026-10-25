@@ -1,8 +1,10 @@
 """Validated local-app policy. No network calls or model loads in this module."""
 from __future__ import annotations
+import json
 import math
 from pathlib import Path
 import workflows as W
+import characters as C
 
 ASPECTS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "image"]
 PRESET_SECONDS = [5, 10, 30, 60, 300, 600, 900, 1200, 1800]
@@ -125,6 +127,24 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
     )
     if preset not in e["presets"]:
         raise ValueError("Ungültiges Qualitätspreset")
+
+    char_id = fields.get("character_id")
+    char_data = None
+    if char_id:
+        char_mgr = C.CharacterManager()
+        char_data = char_mgr.get_character(char_id)
+        if char_data:
+            compiled = char_mgr.compile_character_references(
+                char_id, engine=engine, mode_override=fields.get("reference_mode")
+            )
+            if not images and engine in ("h3ref", "h3charswap"):
+                images = list(compiled.get("ref_images", []))[:9]
+            elif not images and fields.get("mode") == "i2v":
+                prim = compiled.get("primary_face_image") or compiled.get("primary_body_image")
+                if prim and Path(prim).is_file():
+                    images = [prim]
+            if char_data.get("identity_lock") and compiled.get("prompt_anchor"):
+                prompt = f"[{compiled['prompt_anchor']}] {prompt}"
     try:
         seconds_raw = fields.get("seconds") or settings.get("default_seconds", 5)
         seconds = float(seconds_raw)
@@ -174,6 +194,10 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
         "images": images,
         "use_last_frame": fields.get("use_last_frame") == "1",
         "enhance": fields.get("enhance", "1" if settings.get("enhance_prompt", False) else "0") == "1",
+        "character_id": char_id,
+        "character_name": char_data["name"] if char_data else None,
+        "reference_mode": fields.get("reference_mode") or (char_data.get("reference_mode") if char_data else None),
+        "identity_lock": char_data.get("identity_lock", True) if char_data else False,
     }
 
 
@@ -225,9 +249,22 @@ SWAP_SELECTORS = ["large-small", "one", "reference", "many"]
 
 def validate_character_swap(fields: dict, files: dict, settings: dict | None = None) -> dict:
     settings = settings or {}
+    char_mgr = C.CharacterManager()
+    char_id = fields.get("character_id")
+    char_data = char_mgr.get_character(char_id) if char_id else None
+
     source_image = files.get("reference_image") or fields.get("reference_image")
+    if not source_image and char_data:
+        ref_mode = fields.get("reference_mode") or char_data.get("reference_mode", "face_body")
+        if ref_mode == "body_only":
+            views = char_data.get("views", {})
+            v0 = views.get("0") or {}
+            source_image = v0.get("path") or char_data.get("portrait_path")
+        else:
+            source_image = char_data.get("portrait_path") or (char_data.get("views", {}).get("0", {}).get("path"))
+
     if not source_image or not Path(source_image).is_file():
-        raise ValueError("Gültiges Referenzfoto erforderlich")
+        raise ValueError("Gültiges Referenzfoto erforderlich (oder gespeicherten Charakter auswählen)")
 
     target_video = files.get("target_video") or fields.get("target_video")
     if not target_video or not Path(target_video).is_file():
@@ -265,6 +302,46 @@ def validate_character_swap(fields: dict, files: dict, settings: dict | None = N
     if upscale not in ("none", "1080p", "4k"):
         raise ValueError("Ungültiges Exportformat")
 
+    # Character-specific settings
+    ref_mode = fields.get("reference_mode") or (char_data.get("reference_mode", "face_body") if char_data else "face_body")
+    if ref_mode not in ("face_only", "body_only", "face_body"):
+        ref_mode = "face_body"
+
+    try:
+        face_strength = float(fields.get("face_strength", char_data.get("face_strength", swap_strength) if char_data else swap_strength))
+        face_strength = max(0.1, min(1.0, face_strength))
+    except (ValueError, TypeError):
+        face_strength = swap_strength
+
+    try:
+        body_strength = float(fields.get("body_strength", char_data.get("body_strength", 0.90) if char_data else 0.90))
+        body_strength = max(0.1, min(1.0, body_strength))
+    except (ValueError, TypeError):
+        body_strength = 0.90
+
+    identity_lock = fields.get("identity_lock", "1" if (char_data.get("identity_lock", True) if char_data else True) else "0") in ("1", "true", True)
+    priority = fields.get("priority") or (char_data.get("priority", "balanced") if char_data else "balanced")
+    if priority not in ("balanced", "face", "body"):
+        priority = "balanced"
+
+    try:
+        temporal_consistency = float(fields.get("temporal_consistency", char_data.get("temporal_consistency", 0.90) if char_data else 0.90))
+        temporal_consistency = max(0.1, min(1.0, temporal_consistency))
+    except (ValueError, TypeError):
+        temporal_consistency = 0.90
+
+    natural_motion = fields.get("natural_motion", "1" if (char_data.get("natural_motion", True) if char_data else True) else "0") in ("1", "true", True)
+
+    char_refs = []
+    if char_data:
+        compiled = char_mgr.compile_character_references(char_data["id"], mode_override=ref_mode)
+        char_refs = compiled.get("ref_images", [])
+    elif fields.get("_transient_turnaround_views"):
+        try:
+            char_refs = json.loads(fields["_transient_turnaround_views"])
+        except Exception:
+            pass
+
     return {
         "type": "character_swap",
         "engine": "characterswap",
@@ -283,4 +360,14 @@ def validate_character_swap(fields: dict, files: dict, settings: dict | None = N
         "seed": int(fields.get("seed") or W.new_seed()),
         "aspect": fields.get("aspect", "16:9"),
         "seconds": float(fields.get("seconds") or 5.0),
+        "character_id": char_id,
+        "character_name": char_data["name"] if char_data else None,
+        "reference_mode": ref_mode,
+        "face_strength": face_strength,
+        "body_strength": body_strength,
+        "identity_lock": identity_lock,
+        "priority": priority,
+        "temporal_consistency": temporal_consistency,
+        "natural_motion": natural_motion,
+        "character_ref_images": char_refs
     }

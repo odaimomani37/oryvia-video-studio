@@ -7,20 +7,23 @@
 <style>
 :root{--bg:#0b0c10;--panel:#14161c;--panel2:#1b1e26;--line:#272b36;--txt:#e9ebf1;--mut:#a1a8bc;--acc:#7c5cff;--acc2:#22d3ee;--ok:#34d399;--err:#f87171;--warn:#fbbf24;--r:14px}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,sans-serif}
-header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#12131a,#0b0c10)}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#12131a,#0b0c10)}
 .logo{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc))}
 h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}h1 small{color:var(--mut);font-weight:500;margin-left:8px}
-.stat{margin-left:auto;display:flex;gap:16px;color:var(--mut);font-size:12px}.stat b{color:var(--txt);font-weight:600}
+.stat{margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--mut);font-size:12px}.stat b{color:var(--txt);font-weight:600}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mut)}.dot.on{background:var(--ok)}
-main{display:grid;grid-template-columns:430px 1fr;height:calc(100% - 59px)}
+.btnLibHeader{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s}
+.btnLibHeader:hover{border-color:var(--acc);color:var(--acc2)}
+main{display:grid;grid-template-columns:440px 1fr;height:calc(100% - 59px)}
 aside{border-right:1px solid var(--line);overflow:auto;padding:18px}
 section{overflow:auto;padding:18px 22px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
-.tabs button{background:none;border:0;color:var(--mut);padding:9px 6px;border-radius:9px;font-weight:600;cursor:pointer;font-size:13px}
+.tabs button{background:none;border:0;color:var(--mut);padding:9px 6px;border-radius:9px;font-weight:600;cursor:pointer;font-size:13px;transition:.15s}
 .tabs button.on{background:var(--panel2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+.tabs button:hover:not(.on){color:var(--txt)}
 label{display:block;font-size:12px;color:var(--mut);margin:12px 0 6px;font-weight:600;letter-spacing:.2px}
 textarea,select,input[type=number],input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font:inherit;outline:none}
-textarea{min-height:130px;resize:vertical}textarea:focus,select:focus,input:focus{border-color:var(--acc)}
+textarea{min-height:120px;resize:vertical}textarea:focus,select:focus,input:focus{border-color:var(--acc)}
 .engineRow{display:grid;grid-template-columns:1fr;gap:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .drop{border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s;background:var(--panel)}
 .drop.hover{border-color:var(--acc);color:var(--txt)}.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -28,7 +31,7 @@ textarea{min-height:130px;resize:vertical}textarea:focus,select:focus,input:focu
 .thumbs span{position:absolute;top:3px;left:3px;background:#000a;font-size:10px;padding:1px 5px;border-radius:5px}
 .thumbs i{position:absolute;top:-6px;right:-6px;background:var(--err);color:#fff;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;line-height:18px;cursor:pointer}
 .chk{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--txt);font-size:13px}.chk input{accent-color:var(--acc);width:16px;height:16px}
-.go{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;font-weight:700;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--acc),#5b8cff 60%,var(--acc2))}
+.go{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;font-weight:700;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--acc),#5b8cff 60%,var(--acc2));transition:.2s}
 .go:disabled{opacity:.5;cursor:default}
 .hint{font-size:12px;color:var(--mut);margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
 .hint b{color:var(--txt)}
@@ -50,6 +53,33 @@ summary{cursor:pointer;font-weight:600;font-size:13px}
 .empty{color:var(--mut);text-align:center;padding:80px 0}
 button:focus-visible,.drop:focus-visible,a:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
 a{color:var(--acc2)}.notice{color:var(--warn)}
+
+/* Advanced Character Reference & Persistent Library Styles */
+.btnSmall{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;transition:.15s}
+.btnSmall:hover{border-color:var(--acc);color:var(--acc2)}
+.charBox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.turnViewsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.viewTile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:3px;align-items:center}
+.viewTile img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:5px;background:#000}
+.viewTile .angleLabel{font-size:10px;font-weight:700;color:var(--acc2);margin-top:2px}
+.viewTile select{font-size:9px;padding:2px;border-radius:4px;background:var(--bg);border:1px solid var(--line);color:var(--txt);width:100%}
+.analysisCard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:11px;line-height:1.45;color:var(--mut);margin-top:8px}
+.analysisCard b{color:var(--txt)}
+.analysisRow{display:flex;justify-content:space-between;margin-bottom:3px}
+.colorSwatch{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:middle;margin-right:4px;border:1px solid rgba(255,255,255,0.2)}
+.modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+.modalCard{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:100%;max-width:960px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,0.85)}
+.modalHeader{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.modalBody{padding:20px;overflow-y:auto;flex:1}
+.charLibGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.charCard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.charCard:hover{border-color:var(--acc)}
+.charStrip{display:grid;grid-template-columns:85px 1fr;height:120px;background:#000;border-bottom:1px solid var(--line)}
+.charPortraitThumb{width:100%;height:100%;object-fit:cover;border-right:1px solid var(--line)}
+.charTurnStrip{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);height:100%;gap:1px;background:var(--line)}
+.charTurnStrip img{width:100%;height:100%;object-fit:cover;background:#000}
+.charCardBody{padding:10px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
+
 @media(max-width:1050px){main{grid-template-columns:370px 1fr}.stat{gap:9px}h1 small{display:none}.grid{grid-template-columns:1fr}}
 @media(max-width:720px){main{display:block;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}header{flex-wrap:wrap}.stat{margin-left:0}section{padding:16px}.grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -64,6 +94,7 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
     <span>GPU <b id="gpu">–</b></span>
     <span>RAM frei <b id="mem">–</b></span>
     <span>Queue <b id="q">0</b></span>
+    <button id="btnOpenCharLibHeader" type="button" class="btnLibHeader"><span>👥</span> <b>Charakter-Bibliothek</b> (<span id="charCountBadge">0</span>)</button>
   </div>
 </header>
 <main>
@@ -76,73 +107,166 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
   </div>
 
   <div id="genBox">
-  <label for="prompt">Prompt (Deutsch oder Englisch)</label>
-  <textarea id="prompt" placeholder="z. B. Eine junge Ärztin geht morgens durch einen hellen Klinikflur, bleibt am Fenster stehen und lächelt leicht. Ruhige Kamerafahrt von der Seite."></textarea>
-
-  <div id="imgBox" style="display:none">
-    <label id="imgLabel">Startbild</label>
-    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Bild auswählen">Bild hierher ziehen oder klicken<br><small id="dropHint">Erstes Bild = erster Frame</small></div>
-    <input type="file" id="file" accept="image/*" multiple hidden>
-    <div class="thumbs" id="thumbs"></div>
-  </div>
-
-  <div class="engineRow">
-    <div><label for="engine">Modell</label><select id="engine"></select></div>
-    <div><label for="preset">Qualität</label><select id="preset"></select></div>
-  </div>
-  <div class="row3">
-    <div><label for="seconds">Dauer</label><select id="seconds"></select></div>
-    <div><label for="aspect">Format</label><select id="aspect"></select></div>
-    <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
-  </div>
-  <div id="customDurationBox" style="display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
-    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-bottom:4px">
-      <span>Freie Videodauer (5 s bis 30 min)</span>
-      <b id="customDurLabel" style="color:var(--acc2)">30 s</b>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px">
-      <input type="range" id="customSlider" min="5" max="1800" step="1" value="30" style="flex:1;accent-color:var(--acc)">
-      <input type="number" id="customSeconds" min="5" max="1800" step="1" value="30" style="width:75px;padding:5px 8px;text-align:right">
-    </div>
-  </div>
-  <div class="row" style="margin-top:6px">
-    <div>
-      <label for="fps">Bildrate</label>
-      <select id="fps">
-        <option value="24">24 fps (Kino / Standard)</option>
-        <option value="30">30 fps</option>
-        <option value="60">60 fps</option>
+    <!-- Persistent Character Selector for Generative Modes -->
+    <div class="charBox" style="padding:10px 12px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <label for="genCharSelect" style="margin:0;font-size:12px">👤 Charakter (Identity Lock &amp; Referenzen)</label>
+        <button id="btnManageCharsGen" type="button" class="btnSmall">Bibliothek</button>
+      </div>
+      <select id="genCharSelect">
+        <option value="">Kein Charakter (Freie Prompt-Generierung)</option>
       </select>
+      <div id="genCharInfo" style="display:none;margin-top:8px;font-size:11px;align-items:center;gap:8px">
+        <span style="background:rgba(52,211,153,0.15);padding:2px 8px;border-radius:6px;border:1px solid var(--ok);color:var(--ok);font-weight:600">Identity Lock aktiv</span>
+        <span id="genCharSummary" style="color:var(--mut)"></span>
+      </div>
     </div>
-    <div>
-      <label for="transition">Szenenübergang</label>
-      <select id="transition">
-        <option value="cut">Nahtlos (Last-Frame)</option>
-        <option value="crossfade">Weiche Blende (Crossfade)</option>
-      </select>
+
+    <label for="prompt">Prompt (Deutsch oder Englisch)</label>
+    <textarea id="prompt" placeholder="z. B. Eine junge Ärztin geht morgens durch einen hellen Klinikflur, bleibt am Fenster stehen und lächelt leicht. Ruhige Kamerafahrt von der Seite."></textarea>
+
+    <div id="imgBox" style="display:none">
+      <label id="imgLabel">Startbild</label>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Bild auswählen">Bild hierher ziehen oder klicken<br><small id="dropHint">Erstes Bild = erster Frame</small></div>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <div class="thumbs" id="thumbs"></div>
     </div>
-  </div>
-  <div class="row">
-    <div><label for="seed">Seed (leer = zufällig)</label><input type="number" id="seed" placeholder="zufällig"></div>
-    <div><label for="upscale">Delivery</label><select id="upscale"><option value="1080p">1080p (Lanczos)</option><option value="4k">4K (Lanczos)</option><option value="none">Nativ</option></select></div>
-  </div>
-  <div class="chk"><input type="checkbox" id="enhance" ><span>Optionale Prompt-Optimierung (vollständig lokal, unzensiertes Qwen-Modell)</span></div>
-  <div class="chk" id="lastWrap" style="display:none"><input type="checkbox" id="lastframe"><span>Zweites Bild als letzten Frame verwenden</span></div>
 
-  <button class="go" id="go">Video generieren</button>
-  <div class="hint" id="hint"></div>
+    <div class="engineRow">
+      <div><label for="engine">Modell</label><select id="engine"></select></div>
+      <div><label for="preset">Qualität</label><select id="preset"></select></div>
+    </div>
+    <div class="row3">
+      <div><label for="seconds">Dauer</label><select id="seconds"></select></div>
+      <div><label for="aspect">Format</label><select id="aspect"></select></div>
+      <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+    </div>
+    <div id="customDurationBox" style="display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-bottom:4px">
+        <span>Freie Videodauer (5 s bis 30 min)</span>
+        <b id="customDurLabel" style="color:var(--acc2)">30 s</b>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="range" id="customSlider" min="5" max="1800" step="1" value="30" style="flex:1;accent-color:var(--acc)">
+        <input type="number" id="customSeconds" min="5" max="1800" step="1" value="30" style="width:75px;padding:5px 8px;text-align:right">
+      </div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div>
+        <label for="fps">Bildrate</label>
+        <select id="fps">
+          <option value="24">24 fps (Kino / Standard)</option>
+          <option value="30">30 fps</option>
+          <option value="60">60 fps</option>
+        </select>
+      </div>
+      <div>
+        <label for="transition">Szenenübergang</label>
+        <select id="transition">
+          <option value="cut">Nahtlos (Last-Frame)</option>
+          <option value="crossfade">Weiche Blende (Crossfade)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label for="seed">Seed (leer = zufällig)</label><input type="number" id="seed" placeholder="zufällig"></div>
+      <div><label for="upscale">Delivery</label><select id="upscale"><option value="1080p">1080p (Lanczos)</option><option value="4k">4K (Lanczos)</option><option value="none">Nativ</option></select></div>
+    </div>
+    <div class="chk"><input type="checkbox" id="enhance"><span>Optionale Prompt-Optimierung (vollständig lokal, unzensiertes Qwen-Modell)</span></div>
+    <div class="chk" id="lastWrap" style="display:none"><input type="checkbox" id="lastframe"><span>Zweites Bild als letzten Frame verwenden</span></div>
+
+    <button class="go" id="go">Video generieren</button>
+    <div class="hint" id="hint"></div>
   </div>
 
+  <!-- ADVANCED CHARACTER REFERENCE & CHARACTER SWAP SYSTEM -->
   <div id="cswapBox" style="display:none">
-    <label>1. Referenzfoto (Zielperson / neuer Charakter)</label>
-    <div class="drop" id="cswapRefDrop" role="button" tabindex="0">Foto hierher ziehen oder klicken<br><small>Sauberes Porträtfoto (Gesicht wird übertragen)</small></div>
-    <input type="file" id="cswapRefFile" accept="image/*" hidden>
-    <div id="cswapRefPreview" style="margin-top:8px;display:none;align-items:center;gap:10px">
-      <img id="cswapRefImg" style="width:70px;height:70px;border-radius:10px;object-fit:cover;border:1px solid var(--line)">
-      <span style="font-size:12px;color:var(--ok)">Referenzfoto bereit ✓</span>
+    <!-- Character Library Quick Picker -->
+    <div class="charBox" style="padding:10px 12px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <label for="cswapCharSelect" style="margin:0;font-size:12px">👤 Gespeicherten Charakter wählen</label>
+        <button id="btnOpenCharLibSwap" type="button" class="btnSmall">📚 Bibliothek</button>
+      </div>
+      <select id="cswapCharSelect">
+        <option value="">Eigene Uploads / Manueller Modus</option>
+      </select>
+      <div id="cswapActiveCharBadge" style="display:none;margin-top:6px;font-size:11px;color:var(--ok)">
+        <span style="background:rgba(52,211,153,0.15);padding:2px 8px;border-radius:6px;border:1px solid var(--ok);font-weight:600">Geladener Charakter: <b id="cswapActiveCharName" style="color:var(--txt)"></b></span>
+      </div>
     </div>
 
-    <label style="margin-top:14px">2. Zielvideo auswählen</label>
+    <!-- Drei Referenzmodi -->
+    <label>Referenz-Modus</label>
+    <div class="tabs" id="refModeTabs" style="grid-template-columns: repeat(3, 1fr);margin-bottom:12px">
+      <button type="button" data-rmode="face_only">Face Only</button>
+      <button type="button" data-rmode="body_only">Body Only</button>
+      <button type="button" data-rmode="face_body" class="on">Face + Body</button>
+    </div>
+    <div id="refModeHint" class="hint" style="margin-top:-6px;margin-bottom:12px;font-size:11px">
+      <b>Face + Body</b>: Porträtfoto definiert die Gesichtsidentität, Turnaround Sheet sichert Körperproportionen und multi-perspektivische Ansichten.
+    </div>
+
+    <!-- Upload 1: Portrait Reference – Gesichtsidentität -->
+    <div id="secPortrait" class="charBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <label style="margin:0">1. Portrait Reference (Gesichtsidentität)</label>
+        <span id="portResBadge" style="font-size:11px;color:var(--ok)"></span>
+      </div>
+      <div class="drop" id="cswapRefDrop" role="button" tabindex="0">
+        Hochauflösendes Porträtfoto hierher ziehen oder klicken<br>
+        <small>Erhält Gesichtsform, Augen, Nase, Lippen, Kieferlinie, natürliche Hautstruktur &amp; Poren</small>
+      </div>
+      <input type="file" id="cswapRefFile" accept="image/*" hidden>
+      <div id="cswapRefPreview" style="margin-top:10px;display:none;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <img id="cswapRefImg" style="width:72px;height:72px;border-radius:10px;object-fit:cover;border:1px solid var(--line);background:#000">
+          <div style="flex:1">
+            <span style="font-size:12px;font-weight:600;color:var(--ok)">Porträtfoto analysiert ✓</span>
+            <div id="portAnalysisSummary" class="analysisCard" style="margin-top:4px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload 2: Multi-Angle Body Reference (8-View Turnaround Sheet) -->
+    <div id="secTurnaround" class="charBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <label style="margin:0">2. Multi-Angle Body Reference (8-View Turnaround Sheet)</label>
+        <span id="turnResBadge" style="font-size:11px;color:var(--acc2)"></span>
+      </div>
+      <div class="drop" id="cswapTurnDrop" role="button" tabindex="0">
+        Einziges 8-View Turnaround Sheet hierher ziehen oder klicken<br>
+        <small>2×4 Grid: 0° Front, 45°, 90°, 135°, 180° Back, 225°, 270°, 315°</small>
+      </div>
+      <input type="file" id="cswapTurnFile" accept="image/*" hidden>
+
+      <!-- 8-View Interactive Preview Grid -->
+      <div id="cswapTurnPreviewBox" style="display:none;margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;font-weight:600;color:var(--acc2)">Automatisch erkannte 8 Perspektiven:</span>
+          <button type="button" id="btnResetAngleOrder" class="btnSmall">Standardwinkel</button>
+        </div>
+        <div class="turnViewsGrid" id="turnViewsGrid">
+          <!-- Populated dynamically: 8 tiles (2 rows of 4) -->
+        </div>
+        <div id="bodyAnalysisSummary" class="analysisCard" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- Persistent Character Creator: One-Click Save -->
+    <div id="charCreatorBox" class="charBox" style="background:linear-gradient(180deg,#171923,#14161c);border:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:700;color:var(--acc2)">💾 Persistent Character Creator</span>
+        <button type="button" id="btnSaveCharacter" class="btnSmall" style="background:var(--acc);color:#fff">Charakter dauerhaft speichern</button>
+      </div>
+      <div class="row">
+        <div><input type="text" id="newCharName" placeholder="Charaktername (z. B. Model 01)"></div>
+        <div><input type="text" id="newCharDesc" placeholder="Optionale Beschreibung (z. B. Ärztin)"></div>
+      </div>
+    </div>
+
+    <!-- Target Video Selection -->
+    <label style="margin-top:14px">3. Zielvideo auswählen</label>
     <div class="tabs" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
       <button id="btnSourceStudio" class="on" type="button">Aus Studio-Videos</button>
       <button id="btnSourceUpload" type="button">Video hochladen</button>
@@ -156,7 +280,7 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
       <div id="cswapVideoName" style="font-size:12px;color:var(--acc2);margin-top:4px"></div>
     </div>
 
-    <label for="cswapSelector">3. Zielperson / Gesicht im Video</label>
+    <label for="cswapSelector">4. Zielperson / Gesicht im Video</label>
     <select id="cswapSelector">
       <option value="large-small">Hauptperson (Größtes Gesicht im Vordergrund)</option>
       <option value="one">Erstes erscheinendes Gesicht</option>
@@ -164,7 +288,7 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
       <option value="many">Alle erkannten Gesichter austauschen</option>
     </select>
 
-    <label for="cswapModel">4. Character-Swap-Modell / Engine</label>
+    <label for="cswapModel">5. Character-Swap-Modell / Engine</label>
     <select id="cswapModel">
       <option value="coreml_neural">CoreML Neural Swap · Apple M4 Max Hardware (LivePortrait Mimik-Lock &amp; XSeg)</option>
       <option value="h3_v15">MiniMax H3 Character Swap LoRA (akatz-ai V1.5) · Generative 3D Diffusion</option>
@@ -190,33 +314,59 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
       </div>
     </div>
 
-    <div class="row" style="margin-top:8px">
-      <div>
-        <label for="cswapStrength" style="display:flex;justify-content:space-between"><span>Swap-Stärke</span><b id="cswapStrengthVal" style="color:var(--acc2)">1.0</b></label>
-        <input type="range" id="cswapStrength" min="0.5" max="1.0" step="0.05" value="1.0" style="accent-color:var(--acc)">
+    <!-- Advanced Identity & Consistency Settings -->
+    <details open style="margin-top:12px">
+      <summary style="color:var(--acc2)">Erweiterte Identitäts- &amp; Konsistenzeinstellungen</summary>
+      <div class="row" style="margin-top:8px">
+        <div>
+          <label for="cswapFaceStrength" style="display:flex;justify-content:space-between"><span>Face Identity Strength</span><b id="cswapFaceStrengthVal" style="color:var(--acc2)">0.95</b></label>
+          <input type="range" id="cswapFaceStrength" min="0.1" max="1.0" step="0.05" value="0.95" style="accent-color:var(--acc)">
+        </div>
+        <div>
+          <label for="cswapBodyStrength" style="display:flex;justify-content:space-between"><span>Body Identity Strength</span><b id="cswapBodyStrengthVal" style="color:var(--acc2)">0.90</b></label>
+          <input type="range" id="cswapBodyStrength" min="0.1" max="1.0" step="0.05" value="0.90" style="accent-color:var(--acc)">
+        </div>
       </div>
-      <div>
-        <label for="cswapExpr" style="display:flex;justify-content:space-between"><span>Mimik-Erhalt</span><b id="cswapExprVal" style="color:var(--acc2)">85%</b></label>
-        <input type="range" id="cswapExpr" min="50" max="120" step="5" value="85" style="accent-color:var(--acc)">
-      </div>
-    </div>
 
-    <div class="chk" style="margin-top:10px">
-      <input type="checkbox" id="cswapOcclusion" checked>
-      <span>Hand- &amp; Objektschutz aktivieren (XSeg Occlusion Masking)</span>
-    </div>
+      <div class="row" style="margin-top:6px">
+        <div>
+          <label for="cswapPriority">Referenz-Priorität</label>
+          <select id="cswapPriority">
+            <option value="balanced">Ausgewogen (Balanced)</option>
+            <option value="face">Gesicht priorisieren (Face First)</option>
+            <option value="body">Körper priorisieren (Body First)</option>
+          </select>
+        </div>
+        <div>
+          <label for="cswapTemporal" style="display:flex;justify-content:space-between"><span>Temporal Consistency</span><b id="cswapTemporalVal" style="color:var(--acc2)">0.90</b></label>
+          <input type="range" id="cswapTemporal" min="0.5" max="1.0" step="0.05" value="0.90" style="accent-color:var(--acc)">
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:6px">
+        <div>
+          <label for="cswapExpr" style="display:flex;justify-content:space-between"><span>Mimik-Erhalt</span><b id="cswapExprVal" style="color:var(--acc2)">85%</b></label>
+          <input type="range" id="cswapExpr" min="50" max="120" step="5" value="85" style="accent-color:var(--acc)">
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;margin-top:12px">
+          <div class="chk" style="margin:0"><input type="checkbox" id="cswapIdentityLock" checked><span><b>Character Identity Lock</b></span></div>
+          <div class="chk" style="margin:0"><input type="checkbox" id="cswapNaturalMotion" checked><span>Natürliche Mikrobewegungen</span></div>
+          <div class="chk" style="margin:0"><input type="checkbox" id="cswapOcclusion" checked><span>XSeg Objektschutz</span></div>
+        </div>
+      </div>
+    </details>
 
     <button class="go" id="goSwap" style="margin-top:16px;background:linear-gradient(90deg,#22d3ee,#7c5cff)">Character Swap starten</button>
     <div class="hint" id="cswapHint" style="margin-top:8px">
-      <b>Character Swap / Face Swap</b>: Ersetzt die gewählte Person im Video fotorealistisch durch das Referenzfoto. Mimik, Mundbewegungen, Körper, Beleuchtung und Audio bleiben zu 100% erhalten.
+      <b>Multi-Angle Character Swap</b>: Ersetzt die Person im Video fotorealistisch durch den Zielcharakter unter exaktem Erhalt von Gesichtszügen, Poren, Körperbau und Mimik.
     </div>
   </div>
 
   <details>
     <summary>Einstellungen (dauerhaft gespeichert)</summary>
     <label for="s_out">Ausgabeordner</label><input type="text" id="s_out">
-    <div class="chk"><input type="checkbox" id="s_free"><span>Vor dem Rendern inaktive lokale LLMs schlafen legen (keine Garantie eines festen freien RAM-Werts)</span></div>
-    <div class="chk"><input type="checkbox" id="s_restore"><span>Danach nur das primäre LLM aufwecken (andere bleiben im Deep Sleep)</span></div>
+    <div class="chk"><input type="checkbox" id="s_free"><span>Vor dem Rendern inaktive lokale LLMs schlafen legen</span></div>
+    <div class="chk"><input type="checkbox" id="s_restore"><span>Danach nur das primäre LLM aufwecken</span></div>
     <div class="chk"><input type="checkbox" id="s_awake"><span>Mac während des Renderns wach halten</span></div>
     <label for="s_istr">LTX Bildtreue bei Bild → Video (0.5–1.0)</label><input type="number" id="s_istr" step="0.05" min="0.5" max="1">
     <label for="s_emodel">Prompt-Optimierer · Modell (lokal)</label><input type="text" id="s_emodel" spellcheck="false">
@@ -226,11 +376,36 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
 </aside>
 <section>
   <h2>Ergebnisse</h2>
-  <div class="hint" style="margin:0 0 16px">Videos werden lokal mit Metal berechnet. Export auf 1080p/4K ist <b>hochskaliert, kein natives 4K</b>. Modellfehler bei Gesichtern, Händen und Physik bleiben möglich. <a href="/static/help.html" target="_blank" style="color:var(--acc2)">Modelle, Lizenzen &amp; Grenzen</a></div>
+  <div class="hint" style="margin:0 0 16px">Videos werden lokal mit Apple Silicon Metal berechnet. Export auf 1080p/4K ist <b>hochskaliert, kein natives 4K</b>. Modellfehler bei Gesichtern, Händen und Physik bleiben möglich. <a href="/static/help.html" target="_blank" style="color:var(--acc2)">Modelle, Lizenzen &amp; Grenzen</a></div>
   <div class="grid" id="grid" aria-live="polite"></div>
-  <div class="empty" id="empty">Noch keine Videos. Links Prompt eingeben und generieren.</div>
+  <div class="empty" id="empty">Noch keine Videos. Links Prompt eingeben oder Character Swap starten.</div>
 </section>
 </main>
+
+<!-- PERSISTENT CHARACTER LIBRARY MODAL -->
+<div id="charLibModal" class="modalOverlay" style="display:none">
+  <div class="modalCard">
+    <div class="modalHeader">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:18px">👥</span>
+        <h3 style="margin:0;font-size:16px;font-weight:700">Persistent Character Library</h3>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button id="btnModalNewChar" type="button" class="btnSmall" style="background:var(--acc);color:#fff">+ Neuer Charakter</button>
+        <button id="btnCloseCharLib" type="button" class="btnSmall" style="font-size:16px;line-height:1;padding:4px 8px">✕</button>
+      </div>
+    </div>
+    <div class="modalBody">
+      <div id="charLibEmpty" style="display:none;padding:60px 0;text-align:center;color:var(--mut)">
+        Noch keine Charaktere gespeichert. Klicke auf "+ Neuer Charakter" oder lade Referenzen im Character-Swap-Tab hoch.
+      </div>
+      <div class="charLibGrid" id="charLibGrid">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="/static/app.js"></script>
 </body>
 </html>

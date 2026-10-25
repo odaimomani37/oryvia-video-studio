@@ -228,7 +228,8 @@ def h3_charswap_installed() -> bool:
 
 
 def build_h3_charswap(prompt: str, *, seconds: float, preset: str, aspect: str, seed: int,
-                      ref_images: list[str], image_size=None, prefix: str = "OVS/h3swap") -> tuple[dict, dict]:
+                      ref_images: list[str], image_size=None, prefix: str = "OVS/h3swap",
+                      swap_strength: float = 1.0) -> tuple[dict, dict]:
     """MiniMax H3 Character Swap (akatz-ai LoRA V1.5 / V1).
     
     Replaces a person in source footage/image with target character identity,
@@ -241,7 +242,7 @@ def build_h3_charswap(prompt: str, *, seconds: float, preset: str, aspect: str, 
     if cfg.get("turbo"):
         wf["lora_turbo"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": [last, 0], "lora_name": cfg["turbo"], "strength_model": 1.0}}
         last = "lora_turbo"
-    wf["lora_swap"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": [last, 0], "lora_name": cfg["lora"], "strength_model": 1.0}}
+    wf["lora_swap"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": [last, 0], "lora_name": cfg["lora"], "strength_model": float(swap_strength)}}
     last = "lora_swap"
     wf["attn"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": [last, 0], "attention": "pytorch attention"}}
     last = "attn"

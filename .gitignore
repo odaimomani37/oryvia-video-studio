@@ -7,3 +7,5 @@ __pycache__/
 uploads/
 build/
 *.download.log
+.caches/
+.jobs/

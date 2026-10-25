@@ -24,6 +24,9 @@ from PIL import Image, ImageOps
 import pillow_heif
 pillow_heif.register_heif_opener()
 
+import io
+import base64
+
 sys.path.insert(0, str(Path(__file__).parent))
 import workflows as W  # noqa: E402
 import policy as P
@@ -31,6 +34,9 @@ import hardware as HW
 import storyboard as SB
 import longvideo as LV
 import characterswap as CS
+import characters as C
+
+CHAR_MGR = C.CharacterManager()
 
 APP_NAME = "Oryvia Video Studio"
 PORT = int(os.environ.get("OVS_PORT", "8890"))
@@ -443,8 +449,10 @@ async def run_job(job: dict):
             elif eng == "h3charswap":
                 if not names:
                     raise RuntimeError("Character Swap Modus braucht mindestens ein Referenzbild")
+                swap_str = float(job.get("face_strength", job.get("swap_strength", 1.0)))
                 wf, meta = W.build_h3_charswap(prompt, seconds=job["seconds"], preset=job["preset"], aspect=job["aspect"],
-                                               seed=seed, ref_images=names, image_size=size, prefix=prefix)
+                                               seed=seed, ref_images=names, image_size=size, prefix=prefix,
+                                               swap_strength=swap_str)
             else:
                 raise RuntimeError(f"Unbekannte Engine {eng}")
             job["meta"] = meta
@@ -738,7 +746,7 @@ async def api_character_swap(req):
             fname = Path(part.filename).name
             p = updir / f"{uuid.uuid4().hex[:10]}_{fname}"
             p.write_bytes(data)
-            if part.name in ("reference_image", "image", "source_image"):
+            if part.name in ("reference_image", "image", "source_image", "portrait", "portrait_image"):
                 try:
                     with Image.open(p) as im:
                         im = ImageOps.exif_transpose(im).convert("RGB")
@@ -751,6 +759,19 @@ async def api_character_swap(req):
                     p.unlink(missing_ok=True)
                     return web.json_response({"error": f"Referenzfoto nicht lesbar: {fname}"}, status=400)
                 files["reference_image"] = str(p)
+            elif part.name in ("turnaround", "turnaround_sheet", "body_reference"):
+                try:
+                    with Image.open(p) as im:
+                        im = ImageOps.exif_transpose(im).convert("RGB")
+                        png = p.with_suffix(".png")
+                        im.save(png)
+                    if png != p:
+                        p.unlink()
+                    p = png
+                except Exception:
+                    p.unlink(missing_ok=True)
+                    return web.json_response({"error": f"Turnaround Sheet nicht lesbar: {fname}"}, status=400)
+                files["turnaround_sheet"] = str(p)
             elif part.name in ("target_video", "target_video_file", "video"):
                 files["target_video"] = str(p)
         else:
@@ -762,6 +783,20 @@ async def api_character_swap(req):
         v_path = t_job.get("output") or t_job.get("native")
         if v_path and Path(v_path).is_file():
             files["target_video"] = v_path
+
+    # If standalone turnaround sheet was uploaded without character_id, slice it on the fly
+    if files.get("turnaround_sheet") and not fields.get("character_id"):
+        try:
+            with Image.open(files["turnaround_sheet"]) as t_im:
+                t_views = C.TurnaroundProcessor.slice_turnaround_sheet(t_im)
+                view_paths = []
+                for tv in t_views:
+                    v_p = updir / f"{uuid.uuid4().hex[:8]}_view_{tv['angle']:03d}.png"
+                    tv["image"].save(v_p)
+                    view_paths.append(str(v_p))
+                fields["_transient_turnaround_views"] = json.dumps(view_paths)
+        except Exception as exc:
+            log(f"Turnaround Sheet Auto-Slicing Hinweis: {exc}")
 
     try:
         cfg = P.validate_character_swap(fields, files, SETTINGS)
@@ -804,6 +839,237 @@ async def api_source_videos(req):
                     "thumb": f"/media/{j['id']}/thumb" if j.get("thumb") else None
                 })
     return web.json_response({"videos": videos[:50]})
+
+
+# ------------------------------------------------------------------ Persistent Characters API
+async def api_characters_list(req):
+    return web.json_response({"characters": CHAR_MGR.list_characters()})
+
+
+async def api_character_get(req):
+    cid = req.match_info["id"]
+    char = CHAR_MGR.get_character(cid)
+    if not char:
+        return web.json_response({"error": "Charakter nicht gefunden"}, status=404)
+    return web.json_response(char)
+
+
+async def api_characters_create(req):
+    reader = await req.multipart()
+    fields, files = {}, {}
+    updir = SUPPORT / "uploads"
+    updir.mkdir(exist_ok=True)
+    async for part in reader:
+        if part.filename:
+            data = await part.read(decode=False)
+            if len(data) > 100 * 1024 * 1024:
+                return web.json_response({"error": "Bild zu groß (max 100 MB)"}, status=413)
+            if not data:
+                continue
+            fname = Path(part.filename).name
+            p = updir / f"{uuid.uuid4().hex[:10]}_{fname}"
+            p.write_bytes(data)
+            if part.name in ("portrait", "portrait_image", "reference_image"):
+                files["portrait"] = str(p)
+            elif part.name in ("turnaround", "turnaround_sheet", "body_reference"):
+                files["turnaround"] = str(p)
+        else:
+            fields[part.name] = (await part.text()).strip()
+
+    name = fields.get("name", "").strip()
+    if not name:
+        return web.json_response({"error": "Charakter-Name ist erforderlich"}, status=400)
+    if not files.get("portrait") or not Path(files["portrait"]).is_file():
+        return web.json_response({"error": "Hochauflösendes Porträtfoto (Portrait Reference) erforderlich"}, status=400)
+    if not files.get("turnaround") or not Path(files["turnaround"]).is_file():
+        return web.json_response({"error": "8-View Character Turnaround Sheet erforderlich"}, status=400)
+
+    angle_map = None
+    if fields.get("angle_map"):
+        try:
+            angle_map = json.loads(fields["angle_map"])
+        except Exception:
+            angle_map = None
+
+    settings = {
+        "reference_mode": fields.get("reference_mode", "face_body"),
+        "face_strength": float(fields.get("face_strength", 0.95)),
+        "body_strength": float(fields.get("body_strength", 0.90)),
+        "identity_lock": fields.get("identity_lock", "1") in ("1", "true", True),
+        "priority": fields.get("priority", "balanced"),
+        "temporal_consistency": float(fields.get("temporal_consistency", 0.90)),
+        "natural_motion": fields.get("natural_motion", "1") in ("1", "true", True),
+    }
+
+    try:
+        new_char = CHAR_MGR.create_character(
+            name=name,
+            portrait_file=Path(files["portrait"]),
+            turnaround_file=Path(files["turnaround"]),
+            description=fields.get("description", ""),
+            settings=settings,
+            angle_map=angle_map
+        )
+        return web.json_response(new_char)
+    except Exception as exc:
+        log(f"Charaktererstellung fehlgeschlagen: {exc}")
+        return web.json_response({"error": f"Charaktererstellung fehlgeschlagen: {exc}"}, status=400)
+
+
+async def api_character_update(req):
+    cid = req.match_info["id"]
+    try:
+        payload = await req.json()
+    except Exception:
+        return web.json_response({"error": "Ungültiges JSON"}, status=400)
+    try:
+        updated = CHAR_MGR.update_character(cid, payload)
+        return web.json_response(updated)
+    except ValueError as exc:
+        return web.json_response({"error": str(exc)}, status=404)
+    except Exception as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+
+
+async def api_character_duplicate(req):
+    cid = req.match_info["id"]
+    new_name = None
+    try:
+        payload = await req.json()
+        new_name = payload.get("name")
+    except Exception:
+        pass
+    try:
+        cloned = CHAR_MGR.duplicate_character(cid, new_name=new_name)
+        return web.json_response(cloned)
+    except ValueError as exc:
+        return web.json_response({"error": str(exc)}, status=404)
+
+
+async def api_character_delete(req):
+    cid = req.match_info["id"]
+    ok = CHAR_MGR.delete_character(cid)
+    if not ok:
+        return web.json_response({"error": "Charakter nicht gefunden"}, status=404)
+    return web.json_response({"ok": True})
+
+
+async def api_character_media(req):
+    cid = req.match_info["id"]
+    kind = req.match_info["kind"]
+    char = CHAR_MGR.get_character(cid)
+    if not char:
+        raise web.HTTPNotFound()
+
+    if kind == "portrait":
+        p = Path(char.get("portrait_path", ""))
+    elif kind == "turnaround":
+        p = Path(char.get("turnaround_path", ""))
+    elif kind == "thumb":
+        p = CHAR_MGR.storage_dir / cid / "thumb.jpg"
+    else:
+        raise web.HTTPNotFound()
+
+    if not p.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(p)
+
+
+async def api_character_view_media(req):
+    cid = req.match_info["id"]
+    angle = req.match_info["angle"]
+    char = CHAR_MGR.get_character(cid)
+    if not char:
+        raise web.HTTPNotFound()
+
+    v = char.get("views", {}).get(angle)
+    if not v or not v.get("path") or not Path(v["path"]).is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(Path(v["path"]))
+
+
+async def api_character_analyze_turnaround(req):
+    reader = await req.multipart()
+    updir = SUPPORT / "uploads"
+    updir.mkdir(exist_ok=True)
+    temp_path = None
+    angle_map = None
+    async for part in reader:
+        if part.filename:
+            data = await part.read(decode=False)
+            if len(data) > 100 * 1024 * 1024:
+                return web.json_response({"error": "Turnaround Sheet zu groß (max 100 MB)"}, status=413)
+            fname = Path(part.filename).name
+            temp_path = updir / f"{uuid.uuid4().hex[:10]}_{fname}"
+            temp_path.write_bytes(data)
+        else:
+            if part.name == "angle_map":
+                try:
+                    angle_map = json.loads(await part.text())
+                except Exception:
+                    pass
+
+    if not temp_path or not temp_path.is_file():
+        return web.json_response({"error": "Turnaround Sheet Datei fehlt"}, status=400)
+
+    try:
+        with Image.open(temp_path) as im:
+            raw_views = C.TurnaroundProcessor.slice_turnaround_sheet(im, angle_map=angle_map)
+            body_props = C.TurnaroundProcessor.analyze_body_proportions(raw_views)
+
+            views_out = []
+            for v in raw_views:
+                buf = io.BytesIO()
+                v["image"].save(buf, format="PNG")
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                views_out.append({
+                    "index": int(v["index"]),
+                    "angle": int(v["angle"]),
+                    "name": v["name"],
+                    "label": v["label"],
+                    "data_url": f"data:image/png;base64,{b64}",
+                    "bbox": [int(x) for x in v.get("bbox", [])]
+                })
+
+            return web.json_response({
+                "views": views_out,
+                "body_analysis": C.to_builtin(body_props)
+            })
+    except Exception as exc:
+        return web.json_response({"error": f"Turnaround Analyse fehlgeschlagen: {exc}"}, status=400)
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
+
+
+async def api_character_analyze_portrait(req):
+    reader = await req.multipart()
+    updir = SUPPORT / "uploads"
+    updir.mkdir(exist_ok=True)
+    temp_path = None
+    async for part in reader:
+        if part.filename:
+            data = await part.read(decode=False)
+            if len(data) > 100 * 1024 * 1024:
+                return web.json_response({"error": "Porträtfoto zu groß (max 100 MB)"}, status=413)
+            fname = Path(part.filename).name
+            temp_path = updir / f"{uuid.uuid4().hex[:10]}_{fname}"
+            temp_path.write_bytes(data)
+
+    if not temp_path or not temp_path.is_file():
+        return web.json_response({"error": "Porträtfoto Datei fehlt"}, status=400)
+
+    try:
+        with Image.open(temp_path) as im:
+            face_props = C.PortraitAnalyzer.analyze_portrait(im)
+            return web.json_response({
+                "face_analysis": C.to_builtin(face_props)
+            })
+    except Exception as exc:
+        return web.json_response({"error": f"Porträt-Analyse fehlgeschlagen: {exc}"}, status=400)
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
 
 
 async def api_jobs(req):
@@ -1047,7 +1313,7 @@ async def local_only(req, handler):
     except (ValueError, TypeError) as exc:
         return web.json_response({"error": str(exc)}, status=400)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self'; frame-ancestors 'none'"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'"
     return response
 
 
@@ -1059,6 +1325,17 @@ def make_app():
     app.router.add_post("/api/generate", api_generate)
     app.router.add_post("/api/character-swap", api_character_swap)
     app.router.add_get("/api/character-swap/source-videos", api_source_videos)
+    # Characters routes
+    app.router.add_get("/api/characters", api_characters_list)
+    app.router.add_post("/api/characters", api_characters_create)
+    app.router.add_post("/api/characters/analyze-turnaround", api_character_analyze_turnaround)
+    app.router.add_post("/api/characters/analyze-portrait", api_character_analyze_portrait)
+    app.router.add_get("/api/characters/{id}", api_character_get)
+    app.router.add_put("/api/characters/{id}", api_character_update)
+    app.router.add_post("/api/characters/{id}/duplicate", api_character_duplicate)
+    app.router.add_delete("/api/characters/{id}", api_character_delete)
+    app.router.add_get("/api/characters/{id}/views/{angle}", api_character_view_media)
+    app.router.add_get("/api/characters/{id}/{kind}", api_character_media)
     app.router.add_get("/api/jobs", api_jobs)
     app.router.add_get("/api/jobs/{id}", api_job)
     app.router.add_post("/api/jobs/{id}/pause", api_pause)

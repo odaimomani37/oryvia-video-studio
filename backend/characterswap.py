@@ -73,11 +73,14 @@ async def run_coreml_character_swap(
 
     total_frames = get_video_frame_count(target_video)
     quality = job.get("quality", "max")
-    swap_strength = float(job.get("swap_strength", 1.0))
+    swap_strength = float(job.get("face_strength", job.get("swap_strength", 1.0)))
     face_selector = job.get("face_selector", "large-small")
     preserve_expression = job.get("preserve_expression", True)
     expression_factor = int(job.get("expression_factor", 85))
     use_occlusion = job.get("use_occlusion", True)
+    if job.get("identity_lock"):
+        preserve_expression = True
+        use_occlusion = True
     
     # Configure processors based on quality and natural skin settings
     processors = ["face_swapper"]
@@ -241,6 +244,18 @@ async def run_h3_lora_character_swap(
 
     # Build H3 Character Swap Workflow Graph
     ref_images = [source_frame_name, ref_name]
+    if job.get("character_ref_images"):
+        for extra_p in job["character_ref_images"]:
+            if len(ref_images) >= 9:
+                break
+            if extra_p != str(source_image) and Path(extra_p).is_file():
+                try:
+                    upl_extra = await upload_fn(session, Path(extra_p))
+                    ref_images.append(upl_extra)
+                except Exception:
+                    pass
+
+    swap_strength = float(job.get("face_strength", job.get("swap_strength", 1.0)))
     wf, meta = W.build_h3_charswap(
         prompt=prompt,
         seconds=seconds,
@@ -249,7 +264,8 @@ async def run_h3_lora_character_swap(
         seed=seed,
         ref_images=ref_images,
         image_size=ref_size,
-        prefix=f"OVS/h3swap_{jid[:6]}"
+        prefix=f"OVS/h3swap_{jid[:6]}",
+        swap_strength=swap_strength
     )
     job["meta"] = meta
     job["_wf"] = wf
