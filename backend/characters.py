@@ -186,6 +186,7 @@ class TurnaroundProcessor:
                 if len(y_idx) > 20 and len(x_idx) > 20:
                     fig_ymin, fig_ymax = int(y_idx.min()), int(y_idx.max())
 
+                    max_crop_y = cell_img.height
                     # Check if there is a text label at the very bottom separated by whitespace gap
                     if fig_ymax > cell_img.height * 0.85:
                         row_act = np.sum(cell_mask, axis=1)
@@ -195,6 +196,7 @@ class TurnaroundProcessor:
                         if len(gaps) > 0:
                             cut_y = s_start + int(gaps[0])
                             if np.sum(row_act[:cut_y]) > 200:
+                                max_crop_y = cut_y
                                 cell_mask[cut_y:, :] = False
                                 y_idx, x_idx = np.where(cell_mask)
 
@@ -210,7 +212,7 @@ class TurnaroundProcessor:
                     pad_x = max(int(fig_w * 0.15), (target_w - fig_w) // 2)
 
                     crop_y0 = max(0, fig_ymin - pad_top)
-                    crop_y1 = min(cell_img.height, fig_ymax + pad_bot)
+                    crop_y1 = min(max_crop_y, fig_ymax + pad_bot)
                     
                     fig_cx = (fig_xmin + fig_xmax) // 2
                     crop_x0 = max(0, fig_cx - target_w // 2)

@@ -26,6 +26,8 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         app.router.add_post("/api/jobs/{id}/resume", S.api_resume)
         app.router.add_post("/api/jobs/{id}/cancel", S.api_cancel)
         app.router.add_delete("/api/jobs/{id}", S.api_delete)
+        app.router.add_get("/api/prompt/templates", S.api_prompt_templates)
+        app.router.add_post("/api/prompt/enhance", S.api_prompt_enhance)
         self.client = TestClient(TestServer(app))
         await self.client.start_server()
 
@@ -101,6 +103,25 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         r_res = await self.client.post(f"/api/jobs/{jid}/resume")
         self.assertEqual(r_res.status, 200)
         self.assertEqual((await r_res.json())["status"], "queued")
+
+    async def test_prompt_templates_and_enhance_endpoint(self):
+        # 1. Test templates list
+        res = await self.client.get("/api/prompt/templates")
+        self.assertEqual(res.status, 200)
+        data = await res.json()
+        self.assertIn("templates", data)
+        self.assertGreaterEqual(len(data["templates"]), 4)
+
+        # 2. Test prompt enhance validation
+        empty_res = await self.client.post("/api/prompt/enhance", json={"prompt": ""})
+        self.assertEqual(empty_res.status, 400)
+
+        with patch.object(S, "enhance", return_value="Enhanced prompt output"):
+            ok_res = await self.client.post("/api/prompt/enhance", json={"prompt": "A girl walks in park", "engine": "ltx"})
+            self.assertEqual(ok_res.status, 200)
+            ok_data = await ok_res.json()
+            self.assertTrue(ok_data["ok"])
+            self.assertEqual(ok_data["enhanced_prompt"], "Enhanced prompt output")
 
 
 if __name__ == "__main__":

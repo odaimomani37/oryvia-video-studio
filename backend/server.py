@@ -1190,10 +1190,78 @@ async def media(req):
     j = JOBS.get(jid)
     if not j:
         raise web.HTTPNotFound()
-    path = {"video": j.get("output"), "native": j.get("native"), "thumb": j.get("thumb")}.get(kind)
+    target_kind = "video" if kind == "download" else kind
+    path = {"video": j.get("output"), "native": j.get("native"), "thumb": j.get("thumb")}.get(target_kind)
     if not path or not Path(path).exists():
         raise web.HTTPNotFound()
+    if kind == "download":
+        return web.FileResponse(path, headers={"Content-Disposition": f'attachment; filename="{Path(path).name}"'})
     return web.FileResponse(path)
+
+
+PROMPT_TEMPLATES = [
+    {
+        "id": "cinematic_portrait",
+        "category": "Porträt & Mensch",
+        "label": "Cinematic 8K Portrait",
+        "prompt": "Cinematic close-up portrait shot, natural skin texture with visible micro-pores and delicate facial details, subtle motivated key lighting with soft rim light, authentic eye micro-saccades and gentle blink, 35mm anamorphic lens, shallow depth of field, photorealistic, 8k resolution, cinematic color grading."
+    },
+    {
+        "id": "clinic_medical",
+        "category": "Medizin & Klinik",
+        "label": "Klinik & Hospital Flur",
+        "prompt": "Ein professioneller Arzt in dunkelblauen Klinik-Scrubs mit Stethoskop und Ausweis geht morgens ruhig und konzentriert durch einen hellen, modernen Klinikflur. Sanfte seitliche Steadicam-Kamerafahrt auf Augenhöhe, diffuses Morgenlicht durch große Fenster, fotorealistische Details und authentische Bewegung."
+    },
+    {
+        "id": "golden_hour",
+        "category": "Atmosphäre & Natur",
+        "label": "Golden Hour Coastal Walk",
+        "prompt": "A beautiful young woman with golden brown hair wearing casual athletic attire jogging along a scenic coastal trail during golden hour. Warm radiant sunlight backlighting her hair, dynamic tracking gimbal shot moving alongside her, natural breathing rhythm, cinematic lens flare, photorealism."
+    },
+    {
+        "id": "cyberpunk_drone",
+        "category": "Sci-Fi & Urban",
+        "label": "Cyberpunk City Drone",
+        "prompt": "Wide drone camera descent through a dense futuristic cyberpunk metropolis at night. Towering skyscrapers with holographic neon signage glowing in cyan and magenta, wet asphalt reflecting city lights, flying vehicles navigating between buildings, atmospheric volumetric fog and rain mist."
+    },
+    {
+        "id": "studio_fashion",
+        "category": "Fashion & Studio",
+        "label": "High-End Studio Fashion",
+        "prompt": "High-fashion editorial model posing in a minimalist concrete architectural studio. Sophisticated directional softbox lighting creating elegant shadows, sharp textile textures, graceful slow turn toward camera with serene expression, 85mm prime lens, magazine aesthetic."
+    },
+    {
+        "id": "macro_nature",
+        "category": "Makro & Slow-Mo",
+        "label": "Makro Slow-Motion Wassertropfen",
+        "prompt": "Ultra slow-motion macro shot of a crystal-clear water droplet falling in 120fps and colliding with the surface of a emerald pond. Perfect concentric ripple waves expanding outward, golden morning light refracting through water, crisp optical sharpness."
+    }
+]
+
+
+async def api_prompt_templates(req):
+    return web.json_response({"templates": PROMPT_TEMPLATES})
+
+
+async def api_prompt_enhance(req):
+    try:
+        data = await req.json()
+    except Exception:
+        raise web.HTTPBadRequest(reason="Ungültiges JSON")
+    prompt = (data.get("prompt") or "").strip()
+    if not prompt:
+        raise web.HTTPBadRequest(reason="Prompt ist leer")
+    engine = data.get("engine", "ltx")
+    if engine not in ENH_SYSTEM:
+        engine = "ltx"
+    seconds = float(data.get("seconds", 10))
+    has_image = bool(data.get("has_image", False))
+    async with aiohttp.ClientSession() as session:
+        try:
+            enhanced = await enhance(session, prompt, engine, has_image, seconds)
+            return web.json_response({"ok": True, "enhanced_prompt": enhanced, "original_prompt": prompt})
+        except Exception as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=500)
 
 
 async def reveal(req):
@@ -1345,6 +1413,8 @@ def make_app():
     app.router.add_post("/api/jobs/{id}/reveal", reveal)
     app.router.add_post("/api/jobs/{id}/reexport", api_reexport)
     app.router.add_post("/api/jobs/{id}/review", api_review)
+    app.router.add_get("/api/prompt/templates", api_prompt_templates)
+    app.router.add_post("/api/prompt/enhance", api_prompt_enhance)
     app.router.add_get("/api/status", api_status)
     app.router.add_get("/media/{id}/{kind}", media)
     app.router.add_static("/static", WEB)

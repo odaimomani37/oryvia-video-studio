@@ -32,6 +32,12 @@ FACEFUSION_SCRIPT = FACEFUSION_DIR / "facefusion.py"
 FACEFUSION_INI = FACEFUSION_DIR / "facefusion.ini"
 
 
+def format_swapper_weight(w: float) -> str:
+    snapped = round(round(float(w) * 20) / 20, 2)
+    snapped = max(0.0, min(1.0, snapped))
+    return str(snapped)
+
+
 def ffprobe(path: Path) -> dict[str, Any]:
     cmd = [
         "ffprobe", "-v", "error",
@@ -102,7 +108,7 @@ async def run_coreml_character_swap(
         "--execution-thread-count", "16",
         "--processors", *processors,
         "--face-swapper-model", swapper_model,
-        "--face-swapper-weight", f"{swap_strength:.2f}",
+        "--face-swapper-weight", format_swapper_weight(swap_strength),
         "--face-selector-mode", "one" if face_selector in ("one", "large-small") else "many",
         "--face-selector-order", "large-small" if face_selector == "large-small" else "left-right",
         "--output-video-encoder", "libx264",
@@ -139,14 +145,19 @@ async def run_coreml_character_swap(
     t0 = time.time()
     last_frame_reported = 0
 
-    async def monitor_stream(stream):
+    stderr_lines = []
+
+    async def monitor_stream(stream, is_stderr=False):
         nonlocal last_frame_reported
         buf = ""
         while True:
             chunk = await stream.read(256)
             if not chunk:
                 break
-            buf += chunk.decode("utf-8", errors="replace")
+            decoded = chunk.decode("utf-8", errors="replace")
+            buf += decoded
+            if is_stderr:
+                stderr_lines.append(decoded)
             while "\r" in buf or "\n" in buf:
                 # Find first occurrence of either \r or \n
                 pos_r = buf.find("\r")
@@ -189,12 +200,13 @@ async def run_coreml_character_swap(
 
     await asyncio.gather(
         monitor_stream(proc.stdout),
-        monitor_stream(proc.stderr)
+        monitor_stream(proc.stderr, is_stderr=True)
     )
 
     ret = await proc.wait()
     if ret != 0:
-        raise RuntimeError(f"FaceFusion Prozess beendete mit Fehlercode {ret}")
+        err_msg = "".join(stderr_lines)[-800:].strip()
+        raise RuntimeError(f"FaceFusion Prozess beendete mit Fehlercode {ret}: {err_msg}")
 
     if not output_video.is_file() or output_video.stat().st_size < 1000:
         raise RuntimeError("Ausgabevideo wurde nicht erzeugt")

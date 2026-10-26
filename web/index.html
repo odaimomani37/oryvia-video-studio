@@ -3,145 +3,1080 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oryvia Video Studio</title>
+<title>Oryvia Video Studio · Pro</title>
 <style>
-:root{--bg:#0b0c10;--panel:#14161c;--panel2:#1b1e26;--line:#272b36;--txt:#e9ebf1;--mut:#a1a8bc;--acc:#7c5cff;--acc2:#22d3ee;--ok:#34d399;--err:#f87171;--warn:#fbbf24;--r:14px}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,sans-serif}
-header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#12131a,#0b0c10)}
-.logo{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc))}
-h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}h1 small{color:var(--mut);font-weight:500;margin-left:8px}
-.stat{margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--mut);font-size:12px}.stat b{color:var(--txt);font-weight:600}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mut)}.dot.on{background:var(--ok)}
-.btnLibHeader{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s}
-.btnLibHeader:hover{border-color:var(--acc);color:var(--acc2)}
-main{display:grid;grid-template-columns:440px 1fr;height:calc(100% - 59px)}
-aside{border-right:1px solid var(--line);overflow:auto;padding:18px}
-section{overflow:auto;padding:18px 22px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
-.tabs button{background:none;border:0;color:var(--mut);padding:9px 6px;border-radius:9px;font-weight:600;cursor:pointer;font-size:13px;transition:.15s}
-.tabs button.on{background:var(--panel2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
-.tabs button:hover:not(.on){color:var(--txt)}
-label{display:block;font-size:12px;color:var(--mut);margin:12px 0 6px;font-weight:600;letter-spacing:.2px}
-textarea,select,input[type=number],input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font:inherit;outline:none}
-textarea{min-height:120px;resize:vertical}textarea:focus,select:focus,input:focus{border-color:var(--acc)}
-.engineRow{display:grid;grid-template-columns:1fr;gap:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.drop{border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s;background:var(--panel)}
-.drop.hover{border-color:var(--acc);color:var(--txt)}.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.thumbs div{position:relative}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}
-.thumbs span{position:absolute;top:3px;left:3px;background:#000a;font-size:10px;padding:1px 5px;border-radius:5px}
-.thumbs i{position:absolute;top:-6px;right:-6px;background:var(--err);color:#fff;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;line-height:18px;cursor:pointer}
-.chk{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--txt);font-size:13px}.chk input{accent-color:var(--acc);width:16px;height:16px}
-.go{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;font-weight:700;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--acc),#5b8cff 60%,var(--acc2));transition:.2s}
-.go:disabled{opacity:.5;cursor:default}
-.hint{font-size:12px;color:var(--mut);margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
-.hint b{color:var(--txt)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
-.card video,.card .ph{width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}.card video{display:block}.card .ph{display:flex;padding:20px}
-.ph{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;flex-direction:column;gap:10px}
-.bar{height:4px;background:var(--panel2);width:70%;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .6s}
-.meta{padding:11px 13px;display:flex;flex-direction:column;gap:6px}
-.meta .p{font-size:13px;color:var(--txt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--panel2);color:var(--mut);border:1px solid var(--line)}
-.tag.done{color:var(--ok)}.tag.error{color:var(--err)}.tag.running{color:var(--acc2)}
-.acts{display:flex;gap:6px;margin-top:4px}.acts button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px;font-size:12px;cursor:pointer}
-.acts button:hover{border-color:var(--acc)}
-.err{color:var(--err);font-size:12px;white-space:pre-wrap;max-height:90px;overflow:auto}
-h2{font-size:14px;margin:0 0 14px;color:var(--mut);font-weight:600}
-details{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-summary{cursor:pointer;font-weight:600;font-size:13px}
-.empty{color:var(--mut);text-align:center;padding:80px 0}
-button:focus-visible,.drop:focus-visible,a:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
-a{color:var(--acc2)}.notice{color:var(--warn)}
+:root {
+  --bg: #08090d;
+  --bg-ambient: radial-gradient(circle at 18% 12%, rgba(139,92,246,0.09), transparent 45%), radial-gradient(circle at 82% 88%, rgba(6,182,212,0.07), transparent 50%), #08090d;
+  --panel: rgba(18, 21, 30, 0.72);
+  --panel-solid: #12151e;
+  --panel2: rgba(28, 33, 46, 0.65);
+  --panel3: #1a1e2b;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --line-focus: rgba(139, 92, 246, 0.55);
+  --txt: #f1f3f9;
+  --mut: #949eb5;
+  --dim: #5c647a;
+  --acc: #8b5cf6;
+  --acc-glow: rgba(139, 92, 246, 0.35);
+  --acc2: #06b6d4;
+  --acc2-glow: rgba(6, 182, 212, 0.35);
+  --ok: #10b981;
+  --ok-glow: rgba(16, 185, 129, 0.35);
+  --err: #f43f5e;
+  --warn: #f59e0b;
+  --r: 14px;
+  --r-sm: 8px;
+  --r-lg: 18px;
+  --shadow-sm: 0 4px 12px rgba(0,0,0,0.25);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,0.6);
+  --shadow-glow: 0 0 24px var(--acc-glow);
+  --grad-brand: linear-gradient(135deg, #a855f7 0%, #6366f1 50%, #06b6d4 100%);
+  --grad-btn: linear-gradient(135deg, #7c3aed 0%, #4f46e5 50%, #0891b2 100%);
+  --grad-btn-hover: linear-gradient(135deg, #9333ea 0%, #6366f1 50%, #06b6d4 100%);
+}
 
-/* Advanced Character Reference & Persistent Library Styles */
-.btnSmall{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;transition:.15s}
-.btnSmall:hover{border-color:var(--acc);color:var(--acc2)}
-.charBox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-.turnViewsGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-.viewTile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:3px;align-items:center}
-.viewTile img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:5px;background:#000}
-.viewTile .angleLabel{font-size:10px;font-weight:700;color:var(--acc2);margin-top:2px}
-.viewTile select{font-size:9px;padding:2px;border-radius:4px;background:var(--bg);border:1px solid var(--line);color:var(--txt);width:100%}
-.analysisCard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:11px;line-height:1.45;color:var(--mut);margin-top:8px}
-.analysisCard b{color:var(--txt)}
-.analysisRow{display:flex;justify-content:space-between;margin-bottom:3px}
-.colorSwatch{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:middle;margin-right:4px;border:1px solid rgba(255,255,255,0.2)}
-.modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
-.modalCard{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:100%;max-width:960px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,0.85)}
-.modalHeader{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
-.modalBody{padding:20px;overflow-y:auto;flex:1}
-.charLibGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-.charCard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.charCard:hover{border-color:var(--acc)}
-.charStrip{display:grid;grid-template-columns:85px 1fr;height:120px;background:#000;border-bottom:1px solid var(--line)}
-.charPortraitThumb{width:100%;height:100%;object-fit:cover;border-right:1px solid var(--line)}
-.charTurnStrip{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);height:100%;gap:1px;background:var(--line)}
-.charTurnStrip img{width:100%;height:100%;object-fit:cover;background:#000}
-.charCardBody{padding:10px 12px;display:flex;flex-direction:column;gap:5px;flex:1}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-ambient);
+  color: var(--txt);
+  font: 13.5px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
 
-@media(max-width:1050px){main{grid-template-columns:370px 1fr}.stat{gap:9px}h1 small{display:none}.grid{grid-template-columns:1fr}}
-@media(max-width:720px){main{display:block;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}header{flex-wrap:wrap}.stat{margin-left:0}section{padding:16px}.grid{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Custom Scrollbars */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+/* Header */
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(13, 15, 23, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 100;
+  height: 60px;
+}
+.brandWrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+.logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--grad-brand);
+  position: relative;
+  box-shadow: 0 0 16px var(--acc-glow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.logo::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  background: #08090d;
+}
+.brandTitle {
+  display: flex;
+  flex-direction: column;
+}
+h1 {
+  font-size: 15px;
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.badgePro {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(139, 92, 246, 0.2);
+  color: #c084fc;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  letter-spacing: 0.5px;
+}
+.brandSubtitle {
+  font-size: 11px;
+  color: var(--mut);
+  font-weight: 500;
+}
+
+/* Header Telemetry & Controls */
+.headerRight {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.telemetryGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+}
+.telemetryPill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mut);
+}
+.telemetryPill b {
+  color: var(--txt);
+  font-weight: 600;
+}
+.gaugeMini {
+  width: 38px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+.gaugeMiniFill {
+  height: 100%;
+  width: 0%;
+  background: var(--ok);
+  transition: width 0.4s ease, background 0.4s ease;
+  border-radius: 3px;
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mut);
+  position: relative;
+}
+.dot.on {
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok-glow);
+}
+.dot.rendering {
+  background: var(--acc2);
+  box-shadow: 0 0 8px var(--acc2-glow);
+  animation: pulseDot 1.4s infinite ease-in-out;
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.2); }
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btnHeader {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+.btnHeader:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--line-strong);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.btnHeader.active {
+  border-color: var(--acc);
+  box-shadow: 0 0 12px var(--acc-glow);
+  color: #c084fc;
+}
+
+/* Layout */
+main {
+  display: grid;
+  grid-template-columns: 460px 1fr;
+  height: calc(100% - 60px);
+}
+aside {
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 18px 20px 40px;
+  background: rgba(14, 16, 23, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+section {
+  overflow-y: auto;
+  padding: 20px 26px 60px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: rgba(20, 24, 35, 0.8);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.tabs button {
+  background: none;
+  border: 0;
+  color: var(--mut);
+  padding: 8px 4px;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.18s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.tabs button.on {
+  background: rgba(139, 92, 246, 0.18);
+  color: #fff;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.tabs button:hover:not(.on) {
+  color: var(--txt);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Form Controls */
+label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--mut);
+  margin: 14px 0 6px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+label small {
+  text-transform: none;
+  font-weight: 500;
+  color: var(--dim);
+  letter-spacing: normal;
+}
+textarea, select, input[type=number], input[type=text] {
+  width: 100%;
+  background: rgba(18, 22, 33, 0.85);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+textarea:focus, select:focus, input:focus {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+}
+textarea {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* Prompt Tags & Quick Action Bar */
+.promptToolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.promptTagsRow {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.promptTagsRow::-webkit-scrollbar { display: none; }
+.promptTag {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 10.5px;
+  color: var(--mut);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.promptTag:hover {
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.35);
+  color: #c084fc;
+}
+.promptActionsRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--mut);
+}
+.promptActionsLeft {
+  display: flex;
+  gap: 6px;
+}
+.btnMiniAction {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  color: var(--mut);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+.btnMiniAction:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--txt);
+  border-color: var(--line-strong);
+}
+.btnMiniAction.enhance {
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.35);
+  color: #c084fc;
+  font-weight: 600;
+}
+.btnMiniAction.enhance:hover {
+  background: rgba(139, 92, 246, 0.25);
+  color: #e9d5ff;
+}
+
+/* Grids */
+.engineRow { display: grid; grid-template-columns: 1fr; gap: 0; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* Dropzones */
+.drop {
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  color: var(--mut);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  background: rgba(20, 24, 35, 0.5);
+}
+.drop:hover, .drop.hover {
+  border-color: var(--acc);
+  color: var(--txt);
+  background: rgba(139, 92, 246, 0.08);
+  box-shadow: inset 0 0 20px rgba(139, 92, 246, 0.1);
+}
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.thumbs div { position: relative; }
+.thumbs img { width: 76px; height: 76px; object-fit: cover; border-radius: 9px; border: 1px solid var(--line); }
+.thumbs span { position: absolute; top: 3px; left: 3px; background: rgba(0,0,0,0.7); font-size: 10px; padding: 1px 5px; border-radius: 5px; backdrop-filter: blur(4px); }
+.thumbs i { position: absolute; top: -6px; right: -6px; background: var(--err); color: #fff; width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 11px; line-height: 18px; text-align: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+
+/* Checkboxes */
+.chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--txt); font-size: 12.5px; }
+.chk input { accent-color: var(--acc); width: 16px; height: 16px; cursor: pointer; }
+
+/* Buttons */
+.go {
+  margin-top: 18px;
+  width: 100%;
+  padding: 13px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: #fff;
+  cursor: pointer;
+  background: var(--grad-btn);
+  box-shadow: 0 4px 18px var(--acc-glow);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.go:hover:not(:disabled) {
+  background: var(--grad-btn-hover);
+  box-shadow: 0 6px 24px rgba(139, 92, 246, 0.5);
+  transform: translateY(-1px);
+}
+.go:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.go:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.hint {
+  font-size: 11.5px;
+  color: var(--mut);
+  margin-top: 8px;
+  background: rgba(20, 24, 35, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 11px;
+  line-height: 1.45;
+}
+.hint b { color: var(--txt); }
+
+/* Character Boxes & System */
+.charBox {
+  background: rgba(20, 24, 36, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.btnSmall {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btnSmall:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--acc);
+  color: #fff;
+}
+.turnViewsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.viewTile {
+  background: rgba(26, 30, 44, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  transition: border-color 0.15s ease;
+}
+.viewTile.active {
+  border-color: var(--acc2);
+  box-shadow: 0 0 10px var(--acc2-glow);
+}
+.viewTile img {
+  width: 100%;
+  aspect-ratio: 9/16;
+  object-fit: cover;
+  border-radius: 5px;
+  background: #000;
+}
+.viewTile .angleLabel {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--acc2);
+  margin-top: 2px;
+}
+.viewTile select {
+  font-size: 9px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  width: 100%;
+}
+.analysisCard {
+  background: rgba(26, 30, 44, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mut);
+  margin-top: 8px;
+}
+.analysisCard b { color: var(--txt); }
+.analysisRow { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.colorSwatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  vertical-align: middle;
+  margin-right: 4px;
+  border: 1px solid rgba(255,255,255,0.25);
+}
+
+/* Results Section & Toolbar */
+.resultsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.resultsHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.resultsHeader h2 {
+  font-size: 16px;
+  margin: 0;
+  color: var(--txt);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.resultsCount {
+  font-size: 11.5px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 8px;
+  border-radius: 12px;
+  color: var(--mut);
+  font-weight: 600;
+}
+.resultsToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.searchBox {
+  position: relative;
+  width: 220px;
+}
+.searchBox input {
+  padding: 6px 10px 6px 28px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: rgba(20, 24, 35, 0.7);
+}
+.searchBox::before {
+  content: "🔍";
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.filterPills {
+  display: flex;
+  gap: 4px;
+  background: rgba(20, 24, 35, 0.7);
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.filterPill {
+  background: none;
+  border: 0;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.filterPill.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+/* Grid & Cards */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 18px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
+}
+.videoContainer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #000;
+  overflow: hidden;
+}
+.videoContainer video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.videoContainer .ph {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mut);
+  font-size: 13px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+.bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  width: 80%;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--grad-brand);
+  transition: width 0.4s ease;
+  box-shadow: 0 0 10px var(--acc-glow);
+}
+
+/* Player Custom Overlay Controls */
+.playerOverlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 8px 12px;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.85));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  gap: 8px;
+}
+.videoContainer:hover .playerOverlay {
+  opacity: 1;
+}
+.playerControlsLeft, .playerControlsRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btnPlayer {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  backdrop-filter: blur(4px);
+  transition: all 0.12s ease;
+}
+.btnPlayer:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.btnPlayer.active {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+
+.meta {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.meta .p {
+  font-size: 13px;
+  color: var(--txt);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.tag {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--mut);
+  border: 1px solid var(--line);
+}
+.tag.done { color: var(--ok); border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.08); }
+.tag.error { color: var(--err); border-color: rgba(244, 63, 94, 0.3); background: rgba(244, 63, 94, 0.08); }
+.tag.running { color: var(--acc2); border-color: rgba(6, 182, 212, 0.3); background: rgba(6, 182, 212, 0.08); }
+
+.acts { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.acts button {
+  flex: 1;
+  min-width: 80px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.acts button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--acc);
+}
+.err { color: var(--err); font-size: 11.5px; white-space: pre-wrap; max-height: 90px; overflow-y: auto; background: rgba(244, 63, 94, 0.08); padding: 6px 8px; border-radius: 6px; }
+
+/* Details & Accordions */
+details {
+  margin-top: 10px;
+  background: rgba(20, 24, 35, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 11px;
+}
+summary { cursor: pointer; font-weight: 600; font-size: 12px; color: var(--mut); user-select: none; }
+summary:hover { color: var(--txt); }
+
+/* Modals */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 24px;
+  animation: fadeIn 0.15s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modalCard {
+  background: #0f121b;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 980px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(20, 24, 35, 0.8);
+}
+.modalBody {
+  padding: 22px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* Lightbox Theater */
+.lightboxCard {
+  background: #080a10;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 1240px;
+  max-height: 92vh;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  overflow: hidden;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9);
+}
+.lightboxPlayerPane {
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.lightboxPlayerPane video {
+  width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+}
+.lightboxSidePane {
+  border-left: 1px solid var(--line);
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #0f121b;
+}
+
+/* Character Library */
+.charLibGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+.charCard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s ease;
+}
+.charCard:hover {
+  border-color: var(--acc);
+  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.2);
+}
+.charStrip {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  height: 124px;
+  background: #000;
+  border-bottom: 1px solid var(--line);
+}
+.charPortraitThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-right: 1px solid var(--line);
+}
+.charTurnStrip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  height: 100%;
+  gap: 1px;
+  background: var(--line);
+}
+.charTurnStrip img { width: 100%; height: 100%; object-fit: cover; background: #000; }
+.charCardBody { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+
+/* Templates Grid */
+.tplGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.tplCard {
+  background: rgba(20, 24, 35, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tplCard:hover {
+  border-color: var(--acc);
+  background: rgba(139, 92, 246, 0.1);
+  transform: translateY(-2px);
+}
+.tplCard b { color: var(--txt); font-size: 13px; }
+.tplCard small { color: var(--mut); font-size: 11.5px; line-height: 1.45; }
+.tplCategory { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--acc2); font-weight: 700; }
+
+.empty { color: var(--mut); text-align: center; padding: 80px 0; font-size: 14px; }
+a { color: var(--acc2); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+@media(max-width: 1100px) {
+  main { grid-template-columns: 390px 1fr; }
+  .grid { grid-template-columns: 1fr; }
+  .lightboxCard { grid-template-columns: 1fr; }
+}
+@media(max-width: 768px) {
+  main { display: block; height: auto; }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  header { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+  .headerRight { margin-left: 0; width: 100%; justify-content: space-between; margin-top: 6px; }
+  section { padding: 16px; }
+}
+@media(prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
+
 <header>
-  <div class="logo"></div>
-  <h1>Oryvia Video Studio <small>lokal · Mac Studio M4 Max</small></h1>
-  <div class="stat">
-    <span><span id="cdot" class="dot"></span>Engine <b id="cst">…</b></span>
-    <span>GPU <b id="gpu">–</b></span>
-    <span>RAM frei <b id="mem">–</b></span>
-    <span>Queue <b id="q">0</b></span>
-    <button id="btnOpenCharLibHeader" type="button" class="btnLibHeader"><span>👥</span> <b>Charakter-Bibliothek</b> (<span id="charCountBadge">0</span>)</button>
+  <div class="brandWrap">
+    <div class="logo"></div>
+    <div class="brandTitle">
+      <h1>Oryvia Video Studio <span class="badgePro">PRO · M4 MAX</span></h1>
+      <span class="brandSubtitle">Lokale KI-Videoproduktion · Metal Hardware-Beschleunigung</span>
+    </div>
+  </div>
+
+  <div class="headerRight">
+    <div class="telemetryGroup">
+      <div class="telemetryPill" title="ComfyUI Engine Status">
+        <span id="cdot" class="dot"></span>
+        <span>Engine <b id="cst">…</b></span>
+      </div>
+      <div class="telemetryPill" title="Apple Silicon M4 Max GPU Last">
+        <span>GPU</span>
+        <b id="gpu">–</b>
+        <div class="gaugeMini"><div id="gpuGauge" class="gaugeMiniFill"></div></div>
+      </div>
+      <div class="telemetryPill" title="Freier Unified Memory (von 64 GB)">
+        <span>RAM frei</span>
+        <b id="mem">–</b>
+        <div class="gaugeMini"><div id="memGauge" class="gaugeMiniFill"></div></div>
+      </div>
+      <div class="telemetryPill" title="Warteschlange">
+        <span>Queue <b id="q">0</b></span>
+      </div>
+    </div>
+
+    <div class="headerActions">
+      <button id="btnOpenTemplatesHeader" type="button" class="btnHeader">
+        <span>✨</span> <b>Inspiration</b>
+      </button>
+      <button id="btnOpenCharLibHeader" type="button" class="btnHeader">
+        <span>👥</span> <b>Charaktere</b> (<span id="charCountBadge">0</span>)
+      </button>
+    </div>
   </div>
 </header>
+
 <main>
 <aside>
-  <div class="tabs" id="modeTabs" style="grid-template-columns: repeat(4, 1fr)">
-    <button data-m="t2v" class="on">Text → Video</button>
-    <button data-m="i2v">Bild → Video</button>
-    <button data-m="r2v">Referenz</button>
-    <button data-m="cswap" style="color:var(--acc2)">Character / Face Swap</button>
+  <div class="tabs" id="modeTabs">
+    <button data-m="t2v" class="on"><span>⚡</span> T2V</button>
+    <button data-m="i2v"><span>🖼️</span> I2V</button>
+    <button data-m="r2v"><span>🎭</span> Referenz</button>
+    <button data-m="cswap" style="color:var(--acc2)"><span>🧬</span> Swap</button>
   </div>
 
   <div id="genBox">
     <!-- Persistent Character Selector for Generative Modes -->
     <div class="charBox" style="padding:10px 12px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <label for="genCharSelect" style="margin:0;font-size:12px">👤 Charakter (Identity Lock &amp; Referenzen)</label>
+        <label for="genCharSelect" style="margin:0;font-size:11.5px">👤 Charakter (Identity Lock &amp; Referenzen)</label>
         <button id="btnManageCharsGen" type="button" class="btnSmall">Bibliothek</button>
       </div>
       <select id="genCharSelect">
         <option value="">Kein Charakter (Freie Prompt-Generierung)</option>
       </select>
       <div id="genCharInfo" style="display:none;margin-top:8px;font-size:11px;align-items:center;gap:8px">
-        <span style="background:rgba(52,211,153,0.15);padding:2px 8px;border-radius:6px;border:1px solid var(--ok);color:var(--ok);font-weight:600">Identity Lock aktiv</span>
+        <span style="background:rgba(16,185,129,0.15);padding:2px 8px;border-radius:6px;border:1px solid var(--ok);color:var(--ok);font-weight:600">Identity Lock aktiv</span>
         <span id="genCharSummary" style="color:var(--mut)"></span>
       </div>
     </div>
 
-    <label for="prompt">Prompt (Deutsch oder Englisch)</label>
-    <textarea id="prompt" placeholder="z. B. Eine junge Ärztin geht morgens durch einen hellen Klinikflur, bleibt am Fenster stehen und lächelt leicht. Ruhige Kamerafahrt von der Seite."></textarea>
+    <label for="prompt">
+      <span>Prompt (Deutsch oder Englisch)</span>
+      <small id="promptCount">0 Zeichen</small>
+    </label>
+    <textarea id="prompt" placeholder="z. B. Eine junge Ärztin in dunkelblauen Scrubs geht morgens durch einen hellen Klinikflur, bleibt am Fenster stehen und blickt nach draußen. Sanfte Steadicam-Kamerafahrt, natürliches Morgenlicht, fotorealistische Hautdetails."></textarea>
+    
+    <div class="promptToolbar">
+      <div class="promptTagsRow">
+        <span class="promptTag" data-tag="Cinematic 8K, 35mm anamorphic lens, shallow depth of field, natural film grain">🎬 Kino 8K</span>
+        <span class="promptTag" data-tag="Dunkelblaue Klinik-Scrubs, Stethoskop, Klinikflur, helle Fenster">🏥 Klinik &amp; Scrubs</span>
+        <span class="promptTag" data-tag="Natural skin texture, visible micro-pores, gentle eye micro-saccades, subtle blink">✨ Photoreal Porträt</span>
+        <span class="promptTag" data-tag="Golden hour sunset, warm rim lighting, soft atmospheric haze">🌅 Golden Hour</span>
+        <span class="promptTag" data-tag="Futuristic city, neon reflections on wet asphalt, volumetric mist">🏙️ Cyberpunk Drone</span>
+        <span class="promptTag" data-tag="Ultra slow-motion 120fps macro shot, razor-sharp optics">🔍 Makro Slow-Mo</span>
+      </div>
+      <div class="promptActionsRow">
+        <div class="promptActionsLeft">
+          <button type="button" id="btnEnhanceNow" class="btnMiniAction enhance" title="Prompt mit lokalem Qwen-KI-Modell verfeinern">✨ Mit KI optimieren</button>
+          <button type="button" id="btnRandomPrompt" class="btnMiniAction" title="Zufällige Pro-Inspiration einfügen">🎲 Zufalls-Prompt</button>
+          <button type="button" id="btnClearPrompt" class="btnMiniAction" title="Prompt leeren">🗑️</button>
+        </div>
+      </div>
+    </div>
 
-    <div id="imgBox" style="display:none">
+    <div id="imgBox" style="display:none;margin-top:12px">
       <label id="imgLabel">Startbild</label>
-      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Bild auswählen">Bild hierher ziehen oder klicken<br><small id="dropHint">Erstes Bild = erster Frame</small></div>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Bild auswählen">
+        <span>Bild hierher ziehen oder klicken</span><br>
+        <small id="dropHint" style="color:var(--mut)">Erstes Bild = erster Frame</small>
+      </div>
       <input type="file" id="file" accept="image/*" multiple hidden>
       <div class="thumbs" id="thumbs"></div>
     </div>
 
-    <div class="engineRow">
+    <div class="engineRow" style="margin-top:10px">
       <div><label for="engine">Modell</label><select id="engine"></select></div>
-      <div><label for="preset">Qualität</label><select id="preset"></select></div>
+      <div><label for="preset">Qualität &amp; Preset</label><select id="preset"></select></div>
     </div>
+    
     <div class="row3">
       <div><label for="seconds">Dauer</label><select id="seconds"></select></div>
       <div><label for="aspect">Format</label><select id="aspect"></select></div>
       <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
     </div>
-    <div id="customDurationBox" style="display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
+
+    <div id="customDurationBox" style="display:none;background:rgba(20,24,35,0.7);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-bottom:4px">
         <span>Freie Videodauer (5 s bis 30 min)</span>
         <b id="customDurLabel" style="color:var(--acc2)">30 s</b>
@@ -151,6 +1086,7 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
         <input type="number" id="customSeconds" min="5" max="1800" step="1" value="30" style="width:75px;padding:5px 8px;text-align:right">
       </div>
     </div>
+
     <div class="row" style="margin-top:6px">
       <div>
         <label for="fps">Bildrate</label>
@@ -168,14 +1104,29 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
         </select>
       </div>
     </div>
+
     <div class="row">
-      <div><label for="seed">Seed (leer = zufällig)</label><input type="number" id="seed" placeholder="zufällig"></div>
-      <div><label for="upscale">Delivery</label><select id="upscale"><option value="1080p">1080p (Lanczos)</option><option value="4k">4K (Lanczos)</option><option value="none">Nativ</option></select></div>
+      <div>
+        <label for="seed">Seed</label>
+        <div style="display:flex;gap:4px">
+          <input type="number" id="seed" placeholder="zufällig" style="flex:1">
+          <button type="button" id="btnRandomSeed" class="btnSmall" title="Zufälliger Seed" style="padding:0 8px">🎲</button>
+        </div>
+      </div>
+      <div>
+        <label for="upscale">Delivery Export</label>
+        <select id="upscale">
+          <option value="1080p">1080p (Lanczos)</option>
+          <option value="4k">4K Cinema (Lanczos)</option>
+          <option value="none">Nativ</option>
+        </select>
+      </div>
     </div>
-    <div class="chk"><input type="checkbox" id="enhance"><span>Optionale Prompt-Optimierung (vollständig lokal, unzensiertes Qwen-Modell)</span></div>
+
+    <div class="chk"><input type="checkbox" id="enhance"><span>Automatische Prompt-Optimierung beim Start (lokales Qwen 27B)</span></div>
     <div class="chk" id="lastWrap" style="display:none"><input type="checkbox" id="lastframe"><span>Zweites Bild als letzten Frame verwenden</span></div>
 
-    <button class="go" id="go">Video generieren</button>
+    <button class="go" id="go"><span>🎬</span> Video generieren</button>
     <div class="hint" id="hint"></div>
   </div>
 
@@ -184,14 +1135,14 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
     <!-- Character Library Quick Picker -->
     <div class="charBox" style="padding:10px 12px;margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <label for="cswapCharSelect" style="margin:0;font-size:12px">👤 Gespeicherten Charakter wählen</label>
+        <label for="cswapCharSelect" style="margin:0;font-size:11.5px">👤 Gespeicherten Charakter wählen</label>
         <button id="btnOpenCharLibSwap" type="button" class="btnSmall">📚 Bibliothek</button>
       </div>
       <select id="cswapCharSelect">
         <option value="">Eigene Uploads / Manueller Modus</option>
       </select>
       <div id="cswapActiveCharBadge" style="display:none;margin-top:6px;font-size:11px;color:var(--ok)">
-        <span style="background:rgba(52,211,153,0.15);padding:2px 8px;border-radius:6px;border:1px solid var(--ok);font-weight:600">Geladener Charakter: <b id="cswapActiveCharName" style="color:var(--txt)"></b></span>
+        <span style="background:rgba(16,185,129,0.15);padding:2px 8px;border-radius:6px;border:1px solid var(--ok);font-weight:600">Geladener Charakter: <b id="cswapActiveCharName" style="color:var(--txt)"></b></span>
       </div>
     </div>
 
@@ -246,21 +1197,19 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
           <span style="font-size:12px;font-weight:600;color:var(--acc2)">Automatisch erkannte 8 Perspektiven:</span>
           <button type="button" id="btnResetAngleOrder" class="btnSmall">Standardwinkel</button>
         </div>
-        <div class="turnViewsGrid" id="turnViewsGrid">
-          <!-- Populated dynamically: 8 tiles (2 rows of 4) -->
-        </div>
+        <div class="turnViewsGrid" id="turnViewsGrid"></div>
         <div id="bodyAnalysisSummary" class="analysisCard" style="margin-top:8px"></div>
       </div>
     </div>
 
     <!-- Persistent Character Creator: One-Click Save -->
-    <div id="charCreatorBox" class="charBox" style="background:linear-gradient(180deg,#171923,#14161c);border:1px solid var(--line)">
+    <div id="charCreatorBox" class="charBox" style="background:rgba(20,24,35,0.85);border:1px solid var(--line)">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <span style="font-size:12px;font-weight:700;color:var(--acc2)">💾 Persistent Character Creator</span>
-        <button type="button" id="btnSaveCharacter" class="btnSmall" style="background:var(--acc);color:#fff">Charakter dauerhaft speichern</button>
+        <button type="button" id="btnSaveCharacter" class="btnSmall" style="background:var(--acc);color:#fff">Charakter speichern</button>
       </div>
       <div class="row">
-        <div><input type="text" id="newCharName" placeholder="Charaktername (z. B. Model 01)"></div>
+        <div><input type="text" id="newCharName" placeholder="Charaktername (z. B. Oryvia)"></div>
         <div><input type="text" id="newCharDesc" placeholder="Optionale Beschreibung (z. B. Ärztin)"></div>
       </div>
     </div>
@@ -288,7 +1237,7 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
       <option value="many">Alle erkannten Gesichter austauschen</option>
     </select>
 
-    <label for="cswapModel">5. Character-Swap-Modell / Engine</label>
+    <label for="cswapModel">5. Engine</label>
     <select id="cswapModel">
       <option value="coreml_neural">CoreML Neural Swap · Apple M4 Max Hardware (LivePortrait Mimik-Lock &amp; XSeg)</option>
       <option value="h3_v15">MiniMax H3 Character Swap LoRA (akatz-ai V1.5) · Generative 3D Diffusion</option>
@@ -308,7 +1257,7 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
         <label for="cswapUpscale">Export-Auflösung</label>
         <select id="cswapUpscale">
           <option value="1080p">1080p (Lanczos)</option>
-          <option value="4k">4K (Lanczos)</option>
+          <option value="4k">4K Cinema (Lanczos)</option>
           <option value="none">Nativ</option>
         </select>
       </div>
@@ -356,13 +1305,13 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
       </div>
     </details>
 
-    <button class="go" id="goSwap" style="margin-top:16px;background:linear-gradient(90deg,#22d3ee,#7c5cff)">Character Swap starten</button>
+    <button class="go" id="goSwap" style="margin-top:16px;background:linear-gradient(90deg,#06b6d4,#8b5cf6)"><span>🧬</span> Character Swap starten</button>
     <div class="hint" id="cswapHint" style="margin-top:8px">
       <b>Multi-Angle Character Swap</b>: Ersetzt die Person im Video fotorealistisch durch den Zielcharakter unter exaktem Erhalt von Gesichtszügen, Poren, Körperbau und Mimik.
     </div>
   </div>
 
-  <details>
+  <details style="margin-top:14px">
     <summary>Einstellungen (dauerhaft gespeichert)</summary>
     <label for="s_out">Ausgabeordner</label><input type="text" id="s_out">
     <div class="chk"><input type="checkbox" id="s_free"><span>Vor dem Rendern inaktive lokale LLMs schlafen legen</span></div>
@@ -371,12 +1320,33 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
     <label for="s_istr">LTX Bildtreue bei Bild → Video (0.5–1.0)</label><input type="number" id="s_istr" step="0.05" min="0.5" max="1">
     <label for="s_emodel">Prompt-Optimierer · Modell (lokal)</label><input type="text" id="s_emodel" spellcheck="false">
     <label for="s_eurl">Prompt-Optimierer · URL (lokal)</label><input type="text" id="s_eurl" spellcheck="false">
-    <button class="go" style="padding:9px;font-size:13px" id="saveS">Einstellungen speichern</button>
+    <button class="go" style="padding:9px;font-size:13px;margin-top:10px" id="saveS">Einstellungen speichern</button>
   </details>
 </aside>
+
 <section>
-  <h2>Ergebnisse</h2>
-  <div class="hint" style="margin:0 0 16px">Videos werden lokal mit Apple Silicon Metal berechnet. Export auf 1080p/4K ist <b>hochskaliert, kein natives 4K</b>. Modellfehler bei Gesichtern, Händen und Physik bleiben möglich. <a href="/static/help.html" target="_blank" style="color:var(--acc2)">Modelle, Lizenzen &amp; Grenzen</a></div>
+  <div class="resultsHeader">
+    <div class="resultsHeaderLeft">
+      <h2><span>🎬</span> Studio-Ergebnisse</h2>
+      <span class="resultsCount" id="resultsCount">0 Videos</span>
+    </div>
+    <div class="resultsToolbar">
+      <div class="searchBox">
+        <input type="text" id="searchJobs" placeholder="In Videos suchen…">
+      </div>
+      <div class="filterPills" id="filterPills">
+        <button type="button" class="filterPill active" data-filter="all">Alle</button>
+        <button type="button" class="filterPill" data-filter="done">Fertig</button>
+        <button type="button" class="filterPill" data-filter="active">In Arbeit</button>
+      </div>
+      <button type="button" id="btnRefreshJobs" class="btnHeader" style="padding:4px 8px;font-size:11px" title="Neu laden">🔄</button>
+    </div>
+  </div>
+
+  <div class="hint" style="margin:0 0 16px">
+    Videos werden lokal mit Apple Silicon Metal berechnet. Export auf 1080p/4K ist <b>hochskaliert</b>. Echte Identität und Poren bleiben geschützt. <a href="/static/help.html" target="_blank" style="color:var(--acc2)">Modelle, Lizenzen &amp; Grenzen</a>
+  </div>
+
   <div class="grid" id="grid" aria-live="polite"></div>
   <div class="empty" id="empty">Noch keine Videos. Links Prompt eingeben oder Character Swap starten.</div>
 </section>
@@ -388,19 +1358,65 @@ a{color:var(--acc2)}.notice{color:var(--warn)}
     <div class="modalHeader">
       <div style="display:flex;align-items:center;gap:10px">
         <span style="font-size:18px">👥</span>
-        <h3 style="margin:0;font-size:16px;font-weight:700">Persistent Character Library</h3>
+        <h3 style="margin:0;font-size:15px;font-weight:700">Persistent Character Library</h3>
       </div>
-      <div style="display:flex;align-items:center;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px">
         <button id="btnModalNewChar" type="button" class="btnSmall" style="background:var(--acc);color:#fff">+ Neuer Charakter</button>
-        <button id="btnCloseCharLib" type="button" class="btnSmall" style="font-size:16px;line-height:1;padding:4px 8px">✕</button>
+        <button id="btnCloseCharLib" type="button" class="btnSmall" style="font-size:15px;line-height:1;padding:4px 8px">✕</button>
       </div>
     </div>
     <div class="modalBody">
       <div id="charLibEmpty" style="display:none;padding:60px 0;text-align:center;color:var(--mut)">
         Noch keine Charaktere gespeichert. Klicke auf "+ Neuer Charakter" oder lade Referenzen im Character-Swap-Tab hoch.
       </div>
-      <div class="charLibGrid" id="charLibGrid">
-        <!-- Rendered dynamically -->
+      <div class="charLibGrid" id="charLibGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PROMPT INSPIRATION TEMPLATES MODAL -->
+<div id="templatesModal" class="modalOverlay" style="display:none">
+  <div class="modalCard" style="max-width:860px">
+    <div class="modalHeader">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:18px">✨</span>
+        <h3 style="margin:0;font-size:15px;font-weight:700">Prompt-Inspiration &amp; Film-Vorlagen</h3>
+      </div>
+      <button id="btnCloseTemplates" type="button" class="btnSmall" style="font-size:15px;line-height:1;padding:4px 8px">✕</button>
+    </div>
+    <div class="modalBody">
+      <div class="tplGrid" id="tplGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- THEATER LIGHTBOX MODAL -->
+<div id="lightboxModal" class="modalOverlay" style="display:none">
+  <div class="lightboxCard">
+    <div class="lightboxPlayerPane">
+      <video id="lightboxVideo" controls playsinline loop></video>
+      <button id="btnCloseLightbox" type="button" style="position:absolute;top:14px;left:14px;background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)">✕</button>
+    </div>
+    <div class="lightboxSidePane">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;font-weight:700;color:var(--acc2);text-transform:uppercase;letter-spacing:0.5px">Kinomodus &amp; Details</span>
+        <button id="btnCopyLightboxPrompt" type="button" class="btnSmall">📋 Prompt kopieren</button>
+      </div>
+      <div id="lightboxPrompt" style="font-size:13px;line-height:1.5;color:var(--txt);background:rgba(255,255,255,0.03);padding:10px 12px;border-radius:10px;border:1px solid var(--line);max-height:160px;overflow-y:auto"></div>
+      
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:11px;font-weight:600;color:var(--mut)">Parameter &amp; Metadaten</span>
+        <div id="lightboxTags" class="tags"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:auto">
+        <div style="display:flex;gap:8px">
+          <button id="btnLightboxDownload" type="button" class="go" style="margin-top:0;padding:8px 12px;font-size:12px;flex:1">💾 Video herunterladen</button>
+          <button id="btnLightboxReveal" type="button" class="btnHeader" style="padding:8px 12px;font-size:12px">📂 Im Finder</button>
+        </div>
+        <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:6px">
+          Shortcuts: <b>Space</b> Play/Pause · <b>←/→</b> Frame Step · <b>L</b> Loop · <b>Esc</b> Schließen
+        </div>
       </div>
     </div>
   </div>
