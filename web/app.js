@@ -5,6 +5,7 @@ let CHARACTERS = [], ACTIVE_SWAP_CHAR_ID = '', ACTIVE_GEN_CHAR_ID = '', REF_MODE
 let CSWAP_TURN_VIEWS = [], CUSTOM_ANGLE_MAP = [0, 45, 90, 135, 180, 225, 270, 315];
 let ALL_JOBS = [], CURRENT_FILTER = 'all', SEARCH_QUERY = '';
 let PROMPT_TEMPLATES_DATA = [];
+let PROMPT_HISTORY = [];
 
 const $ = id => document.getElementById(id);
 const ACTIVE = new Set(['queued', 'running', 'cancelling', 'paused']);
@@ -19,6 +20,42 @@ const CANONICAL_ANGLES = [
   { angle: 270, label: '270° Right Profile' },
   { angle: 315, label: '315° Front 3/4 Right' }
 ];
+
+const PROMPT_TAGS_BY_CAT = {
+  kamera: [
+    { label: '🎬 Steadicam Follow', tag: 'Smooth fluid steadicam follow shot at eye level, tracking subject steadily' },
+    { label: '🎥 Slow Dolly In', tag: 'Cinematic slow push-in dolly forward, focusing on subtle emotional expression' },
+    { label: '🔄 360° Orbit', tag: 'Graceful 360-degree rotating camera orbit around the subject with parallax depth' },
+    { label: '🚁 Drohnenflug', tag: 'High-altitude sweeping drone descent gliding through open atmospheric space' },
+    { label: '🏃 Handheld Dynamik', tag: 'Subtle natural handheld camera breathing, authentic documentary feel' }
+  ],
+  licht: [
+    { label: '🌅 Golden Hour', tag: 'Radiant warm golden hour sunset lighting, soft rim light haloing hair and silhouette' },
+    { label: '💡 Volumetrisch', tag: 'Atmospheric volumetric god rays cutting through diffuse morning haze' },
+    { label: '🏙️ Cyberpunk Neon', tag: 'Vibrant cyan and magenta neon signage glowing on reflective wet asphalt' },
+    { label: '🕯️ Moody Rembrandt', tag: 'Dramatic cinematic chiaroscuro lighting, distinct Rembrandt triangle on cheek' },
+    { label: '☁️ Diffuses Softlight', tag: 'Even flattering north-facing window light, zero harsh shadows, clinical clarity' }
+  ],
+  detail: [
+    { label: '✨ Poren & Haut', tag: 'Ultra-photorealistic human skin, micro-pores, natural epidermal texture, zero waxy filter' },
+    { label: '👀 Mikrosakkaden', tag: 'Subtle authentic eye micro-saccades, gentle eyelid flutter, lifelike human gaze' },
+    { label: '🌬️ Atmung', tag: 'Subtle involuntary chest rise and fall, natural human micro-motion engine' },
+    { label: '🎞️ Film Grain', tag: 'Organic 35mm fine film grain, natural optical roll-off and highlights' },
+    { label: '🔍 8K Makro', tag: 'Razor-sharp macro detail, shallow depth of field with creamy bokeh background' }
+  ],
+  medizin: [
+    { label: '🏥 Klinikflur', tag: 'Hell erleuchteter, moderner Krankenhausflur, polierte Böden, große Fenster' },
+    { label: '🩺 Scrubs & Ausweis', tag: 'Dunkelblaue Klinik-Scrubs, medizinisches Stethoskop um den Hals, Klinik-Ausweis' },
+    { label: '👩‍⚕️ Ärztin konzentriert', tag: 'Eine junge Ärztin geht zielstrebig durch den Flur, bleibt kurz stehen und lächelt warm' },
+    { label: '🔬 OP / High-Tech', tag: 'Modernster medizinischer Behandlungsraum, chirurgische Monitore, sterile Eleganz' }
+  ],
+  stil: [
+    { label: '🎬 Anamorphic 35mm', tag: 'Shot on 35mm anamorphic prime lens, subtle horizontal flare, cinematic 2.39:1 aspect' },
+    { label: '📸 Kodak Portra', tag: 'Kodak Portra 400 color science, rich warm skin tones, gentle shadow desaturation' },
+    { label: '🎥 Arri Alexa 65', tag: 'Arri Alexa 65 cinema camera look, dynamic range, authentic cinematic grade' },
+    { label: '🌟 Slow-Mo 60fps', tag: '60fps high frame rate slowed down to 24fps cinematic motion, ethereal smooth movement' }
+  ]
+};
 
 const HINTS = {
   ltx: '<b>LTX-2.5 22B</b> · lokale Text-/Bild-zu-Video-Generierung mit Audio. Offizieller Distilled-Zweipass: 8 Steps + x2-Latent-Upscaler + 3 Steps. Bis zu 30 Minuten Videolänge via automatischer Szenen-Pipeline, Last-Frame-Conditioning & nahtlosem Concat.',
@@ -81,6 +118,24 @@ async function api(path, options) {
   }
   if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
   return data;
+}
+
+// Frame snapshot grabber tool
+function captureVideoFrame(video, filename) {
+  if (!video || !video.videoWidth) {
+    alert('Video muss zuerst geladen sein, um einen Frame zu erfassen.');
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename || `oryvia_frame_${Math.round(video.currentTime * 1000)}ms.png`;
+  a.click();
 }
 
 // ======================================================================
@@ -530,6 +585,12 @@ function syncCustomDur(val) {
   $('customDurLabel').textContent = fmt(clamped);
 }
 
+function syncAspectChips(val) {
+  document.querySelectorAll('#aspectChips .aspectChip').forEach(c => {
+    c.classList.toggle('active', c.dataset.ar === val);
+  });
+}
+
 async function loadStudioVideos() {
   try {
     const res = await api('/api/character-swap/source-videos');
@@ -576,6 +637,7 @@ function setMode(mode) {
   const list = Object.entries(CFG.engines).filter(([, e]) => e.modes.includes(mode));
   optionList($('engine'), list.map(([k, e]) => [k, e.label + (e.available ? '' : ' · nicht aktiv')]), CFG.settings.default_engine);
   optionList($('aspect'), CFG.aspects.filter(a => mode !== 't2v' || a !== 'image').map(a => [a, a === 'image' ? 'wie Bild' : a]), mode === 't2v' ? CFG.settings.default_aspect : 'image');
+  syncAspectChips($('aspect').value);
   refresh();
   drawThumbs();
 }
@@ -606,7 +668,7 @@ function addFiles(list) {
     return;
   }
   const candidates = [...list];
-  if (candidates.some(f => (!f.type.startsWith('image/') && !/\.(jpe?g|png|webp|heic|heif|bmp|tiff?)$/i.test(f.name)) || f.size > 50 * 1024 * 1024)) {
+  if (candidates.some(f => (!f.type.startsWith('image/') && !/\\.(jpe?g|png|webp|heic|heif|bmp|tiff?)$/i.test(f.name)) || f.size > 50 * 1024 * 1024)) {
     alert('Nur Bilder bis 50 MB');
     return;
   }
@@ -622,8 +684,33 @@ function updatePromptCount() {
   const p = $('prompt');
   const count = $('promptCount');
   if (!p || !count) return;
-  const chars = p.value.length;
-  count.textContent = `${chars} Zeichen`;
+  const val = p.value.trim();
+  const chars = val.length;
+  const words = val ? val.split(/\\s+/).length : 0;
+  count.textContent = `${chars} Zeichen · ${words} Wörter`;
+}
+
+function renderPromptTags(cat) {
+  const row = $('promptTagsRow');
+  if (!row) return;
+  const tags = PROMPT_TAGS_BY_CAT[cat] || PROMPT_TAGS_BY_CAT.kamera;
+  row.replaceChildren(...tags.map(t => {
+    const span = document.createElement('span');
+    span.className = 'promptTag';
+    span.textContent = t.label;
+    span.onclick = () => {
+      const p = $('prompt');
+      const val = t.tag;
+      if (!p.value.trim()) {
+        p.value = val;
+      } else {
+        p.value += `, ${val}`;
+      }
+      updatePromptCount();
+      p.focus();
+    };
+    return span;
+  }));
 }
 
 async function enhancePromptInteractive() {
@@ -650,6 +737,8 @@ async function enhancePromptInteractive() {
       })
     });
     if (res.ok && res.enhanced_prompt) {
+      PROMPT_HISTORY.push(text);
+      $('btnUndoPrompt').style.display = 'inline-flex';
       p.value = res.enhanced_prompt;
       updatePromptCount();
       p.focus();
@@ -660,6 +749,15 @@ async function enhancePromptInteractive() {
     btn.disabled = false;
     btn.textContent = '✨ Mit KI optimieren';
   }
+}
+
+function undoPromptEnhancement() {
+  if (!PROMPT_HISTORY.length) return;
+  const prev = PROMPT_HISTORY.pop();
+  $('prompt').value = prev;
+  updatePromptCount();
+  if (!PROMPT_HISTORY.length) $('btnUndoPrompt').style.display = 'none';
+  $('prompt').focus();
 }
 
 async function loadPromptTemplates() {
@@ -757,6 +855,64 @@ function closeLightbox() {
 }
 
 // ======================================================================
+// Video Comparison Modal (Split-Curtain & Side-by-Side)
+// ======================================================================
+
+let COMPARE_MODE = 'curtain';
+let IS_DRAGGING_CURTAIN = false;
+
+function populateCompareSelectors() {
+  const doneJobs = ALL_JOBS.filter(j => j.status === 'done');
+  const selA = $('compareSelA');
+  const selB = $('compareSelB');
+  if (!selA || !selB) return;
+
+  const optionsA = doneJobs.map((j, i) => new Option(`${j.prompt.slice(0, 32)}… (${j.engine})`, j.id, i === 0, i === 0));
+  const optionsB = doneJobs.map((j, i) => new Option(`${j.prompt.slice(0, 32)}… (${j.engine})`, j.id, i === 1, i === 1));
+
+  selA.replaceChildren(...optionsA);
+  selB.replaceChildren(...optionsB);
+
+  updateCompareSources();
+}
+
+function updateCompareSources() {
+  const idA = $('compareSelA').value;
+  const idB = $('compareSelB').value;
+  if (COMPARE_MODE === 'curtain') {
+    const vA = $('compVidA');
+    const vB = $('compVidB');
+    if (idA) vA.src = `/media/${idA}/video`;
+    if (idB) vB.src = `/media/${idB}/video`;
+  } else {
+    const vA = $('compSideVidA');
+    const vB = $('compSideVidB');
+    if (idA) vA.src = `/media/${idA}/video`;
+    if (idB) vB.src = `/media/${idB}/video`;
+  }
+}
+
+function setCompareMode(mode) {
+  COMPARE_MODE = mode;
+  $('btnCompCurtain').classList.toggle('on', mode === 'curtain');
+  $('btnCompSide').classList.toggle('on', mode === 'side');
+  $('compCurtainWrap').style.display = mode === 'curtain' ? 'block' : 'none';
+  $('compSideWrap').style.display = mode === 'side' ? 'grid' : 'none';
+  updateCompareSources();
+}
+
+function openCompareModal() {
+  populateCompareSelectors();
+  $('compareModal').style.display = 'flex';
+}
+
+function closeCompareModal() {
+  const vids = [$('compVidA'), $('compVidB'), $('compSideVidA'), $('compSideVidB')];
+  vids.forEach(v => { if (v) { v.pause(); v.src = ''; } });
+  $('compareModal').style.display = 'none';
+}
+
+// ======================================================================
 // App Boot & Event Listeners
 // ======================================================================
 
@@ -781,30 +937,77 @@ async function boot() {
   $('customSeconds').oninput = e => syncCustomDur(e.target.value);
   $('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 
+  // Aspect ratio visual chips
+  document.querySelectorAll('#aspectChips .aspectChip').forEach(chip => {
+    chip.onclick = () => {
+      $('aspect').value = chip.dataset.ar;
+      syncAspectChips(chip.dataset.ar);
+    };
+  });
+  $('aspect').onchange = e => syncAspectChips(e.target.value);
+
   // Prompt actions & counting
   $('prompt').oninput = updatePromptCount;
   $('btnEnhanceNow').onclick = enhancePromptInteractive;
+  $('btnUndoPrompt').onclick = undoPromptEnhancement;
   $('btnRandomPrompt').onclick = pickRandomPrompt;
   $('btnClearPrompt').onclick = () => { $('prompt').value = ''; updatePromptCount(); };
   $('btnRandomSeed').onclick = () => { $('seed').value = Math.floor(Math.random() * 2147483647); };
 
-  document.querySelectorAll('.promptTag').forEach(tag => {
-    tag.onclick = () => {
-      const p = $('prompt');
-      const val = tag.dataset.tag;
-      if (!p.value.trim()) {
-        p.value = val;
-      } else {
-        p.value += `, ${val}`;
-      }
-      updatePromptCount();
-      p.focus();
+  // Tag categories
+  document.querySelectorAll('.tagCatBtn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tagCatBtn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderPromptTags(btn.dataset.cat);
     };
   });
+  renderPromptTags('kamera');
 
   // Templates modal triggers
   $('btnOpenTemplatesHeader').onclick = openTemplatesModal;
   $('btnCloseTemplates').onclick = closeTemplatesModal;
+
+  // Comparison modal triggers
+  $('btnOpenCompareHeader').onclick = openCompareModal;
+  $('btnCloseCompare').onclick = closeCompareModal;
+  $('btnCompCurtain').onclick = () => setCompareMode('curtain');
+  $('btnCompSide').onclick = () => setCompareMode('side');
+  $('compareSelA').onchange = updateCompareSources;
+  $('compareSelB').onchange = updateCompareSources;
+
+  $('btnCompPlayPause').onclick = () => {
+    const vids = COMPARE_MODE === 'curtain' ? [$('compVidA'), $('compVidB')] : [$('compSideVidA'), $('compSideVidB')];
+    if (vids[0].paused) {
+      vids.forEach(v => v.play().catch(() => {}));
+      $('btnCompPlayPause').textContent = '⏸ Pausieren';
+    } else {
+      vids.forEach(v => v.pause());
+      $('btnCompPlayPause').textContent = '▶ Abspielen';
+    }
+  };
+  $('btnCompSyncSeek').onclick = () => {
+    const vids = COMPARE_MODE === 'curtain' ? [$('compVidA'), $('compVidB')] : [$('compSideVidA'), $('compSideVidB')];
+    vids.forEach(v => { v.currentTime = 0; });
+  };
+
+  // Curtain slider drag listener
+  const curtainArea = $('compareViewArea');
+  const divider = $('curtainDivider');
+  const curtainTop = $('compCurtainTop');
+
+  function updateCurtain(x) {
+    const rect = curtainArea.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(100, ((x - rect.left) / rect.width) * 100));
+    divider.style.left = `${pct}%`;
+    curtainTop.style.clipPath = `polygon(0 0, ${pct}% 0, ${pct}% 100%, 0 100%)`;
+  }
+
+  divider.onmousedown = () => { IS_DRAGGING_CURTAIN = true; };
+  window.addEventListener('mouseup', () => { IS_DRAGGING_CURTAIN = false; });
+  window.addEventListener('mousemove', e => {
+    if (IS_DRAGGING_CURTAIN) updateCurtain(e.clientX);
+  });
 
   // Lightbox modal triggers
   $('btnCloseLightbox').onclick = closeLightbox;
@@ -820,6 +1023,12 @@ async function boot() {
   };
   $('btnLightboxReveal').onclick = async () => {
     if (LIGHTBOX_CURRENT_JOB) await api(`/api/jobs/${LIGHTBOX_CURRENT_JOB.id}/reveal`, { method: 'POST' });
+  };
+  $('btnLightboxSnapshot').onclick = () => {
+    const v = $('lightboxVideo');
+    if (LIGHTBOX_CURRENT_JOB && v) {
+      captureVideoFrame(v, `${LIGHTBOX_CURRENT_JOB.id}_frame_${Math.round(v.currentTime * 1000)}ms.png`);
+    }
   };
 
   // Keyboard navigation for lightbox
@@ -1133,11 +1342,13 @@ function filterAndRenderJobs() {
             <div class="playerControlsLeft">
               <button type="button" class="btnPlayer btnPlayPause" title="Abspielen / Pausieren">▶</button>
               <button type="button" class="btnPlayer btnLoop" title="Schleife an/aus">🔁</button>
+              <button type="button" class="btnPlayer btnMute" title="Ton an/aus">🔊</button>
               <button type="button" class="btnPlayer btnSpeed" title="Geschwindigkeit">1.0x</button>
               <button type="button" class="btnPlayer btnStepBack" title="1 Frame zurück (1/24s)">⏮</button>
               <button type="button" class="btnPlayer btnStepFwd" title="1 Frame vor (1/24s)">⏭</button>
             </div>
             <div class="playerControlsRight">
+              <button type="button" class="btnPlayer btnSnapshot" title="Frame als PNG erfassen">📸</button>
               <button type="button" class="btnPlayer btnDownload" title="Direkt als MP4 herunterladen">💾</button>
               <button type="button" class="btnPlayer btnLightbox" title="Kinomodus (Fullscreen)">⛶</button>
             </div>
@@ -1174,15 +1385,15 @@ function filterAndRenderJobs() {
     // Storyboard scenes rendering
     let storyboardHTML = '';
     if (j.storyboard && j.storyboard.length > 1) {
-      storyboardHTML = `<div style="margin-top:8px;font-size:11px;border-top:1px solid var(--line);padding-top:6px">` +
-        `<b>Szenen-Plan (${j.storyboard.length} Segmente à ~5 s):</b><div style="display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:160px;overflow:auto">` +
+      storyboardHTML = `<div style=\"margin-top:8px;font-size:11px;border-top:1px solid var(--line);padding-top:6px\">` +
+        `<b>Szenen-Plan (${j.storyboard.length} Segmente à ~5 s):</b><div style=\"display:flex;flex-direction:column;gap:3px;margin-top:4px;max-height:160px;overflow:auto\">` +
         j.storyboard.map(sc => {
           const isCurrent = sc.scene === j.current_scene && j.status === 'running';
           const stClass = sc.status === 'done' ? 'done' : sc.status === 'failed' ? 'error' : isCurrent ? 'running' : '';
           const stLabel = sc.status === 'done' ? 'Fertig ✓' : sc.status === 'failed' ? 'Fehler' : isCurrent ? 'Rendert…' : 'Wartet';
-          return `<div style="display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--line)">` +
+          return `<div style=\"display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--line)\">` +
             `<span><b>Szene ${sc.scene}</b> (${sc.duration}s): ${esc(sc.title || '')}</span>` +
-            `<span class="tag ${stClass}">${stLabel}</span></div>`;
+            `<span class=\"tag ${stClass}\">${stLabel}</span></div>`;
         }).join('') + `</div></div>`;
     }
 
@@ -1230,9 +1441,11 @@ function filterAndRenderJobs() {
     if (vid) {
       const btnPlay = card.querySelector('.btnPlayPause');
       const btnLoop = card.querySelector('.btnLoop');
+      const btnMute = card.querySelector('.btnMute');
       const btnSpeed = card.querySelector('.btnSpeed');
       const btnStepBack = card.querySelector('.btnStepBack');
       const btnStepFwd = card.querySelector('.btnStepFwd');
+      const btnSnapshot = card.querySelector('.btnSnapshot');
       const btnDownload = card.querySelector('.btnDownload');
       const btnLb = card.querySelector('.btnLightbox');
       const pText = card.querySelector('.p');
@@ -1254,6 +1467,13 @@ function filterAndRenderJobs() {
           btnLoop.classList.toggle('active', vid.loop);
         };
       }
+      if (btnMute) {
+        btnMute.onclick = () => {
+          vid.muted = !vid.muted;
+          btnMute.textContent = vid.muted ? '🔇' : '🔊';
+          btnMute.classList.toggle('active', !vid.muted);
+        };
+      }
       if (btnSpeed) {
         btnSpeed.onclick = () => {
           speedIdx = (speedIdx + 1) % speeds.length;
@@ -1271,6 +1491,11 @@ function filterAndRenderJobs() {
         btnStepFwd.onclick = () => {
           vid.pause();
           vid.currentTime = Math.min(vid.duration || 10, vid.currentTime + 1 / (j.fps || 24));
+        };
+      }
+      if (btnSnapshot) {
+        btnSnapshot.onclick = () => {
+          captureVideoFrame(vid, `${j.id}_frame_${Math.round(vid.currentTime * 1000)}ms.png`);
         };
       }
       if (btnDownload) {

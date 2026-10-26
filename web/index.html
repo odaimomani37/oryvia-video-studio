@@ -93,10 +93,7 @@ header {
   border-radius: 5px;
   background: #08090d;
 }
-.brandTitle {
-  display: flex;
-  flex-direction: column;
-}
+.brandTitle { display: flex; flex-direction: column; }
 h1 {
   font-size: 15px;
   margin: 0;
@@ -116,18 +113,14 @@ h1 {
   border: 1px solid rgba(139, 92, 246, 0.35);
   letter-spacing: 0.5px;
 }
-.brandSubtitle {
-  font-size: 11px;
-  color: var(--mut);
-  font-weight: 500;
-}
+.brandSubtitle { font-size: 11px; color: var(--mut); font-weight: 500; }
 
 /* Header Telemetry & Controls */
 .headerRight {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 .telemetryGroup {
   display: flex;
@@ -139,16 +132,8 @@ h1 {
   border-radius: 10px;
   font-size: 11.5px;
 }
-.telemetryPill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--mut);
-}
-.telemetryPill b {
-  color: var(--txt);
-  font-weight: 600;
-}
+.telemetryPill { display: flex; align-items: center; gap: 6px; color: var(--mut); }
+.telemetryPill b { color: var(--txt); font-weight: 600; }
 .gaugeMini {
   width: 38px;
   height: 5px;
@@ -187,17 +172,13 @@ h1 {
   50% { opacity: 0.4; transform: scale(1.2); }
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.headerActions { display: flex; align-items: center; gap: 8px; }
 .btnHeader {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--line);
   color: var(--txt);
   border-radius: 9px;
-  padding: 6px 12px;
+  padding: 6px 11px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -221,20 +202,20 @@ h1 {
 /* Layout */
 main {
   display: grid;
-  grid-template-columns: 460px 1fr;
+  grid-template-columns: 465px 1fr;
   height: calc(100% - 60px);
 }
 aside {
   border-right: 1px solid var(--line);
   overflow-y: auto;
-  padding: 18px 20px 40px;
+  padding: 16px 18px 40px;
   background: rgba(14, 16, 23, 0.6);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 section {
   overflow-y: auto;
-  padding: 20px 26px 60px;
+  padding: 18px 24px 60px;
   background: transparent;
   display: flex;
   flex-direction: column;
@@ -249,7 +230,7 @@ section {
   border-radius: 12px;
   padding: 4px;
   gap: 4px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 .tabs button {
   background: none;
@@ -284,7 +265,7 @@ label {
   justify-content: space-between;
   font-size: 11.5px;
   color: var(--mut);
-  margin: 14px 0 6px;
+  margin: 12px 0 5px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -311,17 +292,39 @@ textarea:focus, select:focus, input:focus {
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
 }
 textarea {
-  min-height: 110px;
+  min-height: 105px;
   resize: vertical;
   line-height: 1.5;
 }
 
-/* Prompt Tags & Quick Action Bar */
+/* Prompt Tags & Categories Toolbar */
 .promptToolbar {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   margin-top: 6px;
+}
+.tagCatRow {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tagCatRow::-webkit-scrollbar { display: none; }
+.tagCatBtn {
+  background: none;
+  border: 0;
+  color: var(--mut);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.tagCatBtn.active {
+  background: rgba(139, 92, 246, 0.2);
+  color: #c084fc;
 }
 .promptTagsRow {
   display: flex;
@@ -353,11 +356,9 @@ textarea {
   align-items: center;
   font-size: 11px;
   color: var(--mut);
+  margin-top: 2px;
 }
-.promptActionsLeft {
-  display: flex;
-  gap: 6px;
-}
+.promptActionsLeft { display: flex; gap: 6px; }
 .btnMiniAction {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--line);
@@ -386,6 +387,46 @@ textarea {
   background: rgba(139, 92, 246, 0.25);
   color: #e9d5ff;
 }
+
+/* Aspect Ratio Visual Chips */
+.aspectChips {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.aspectChip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--mut);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.12s ease;
+}
+.aspectChip:hover { background: rgba(255, 255, 255, 0.08); color: var(--txt); }
+.aspectChip.active {
+  background: rgba(6, 182, 212, 0.15);
+  border-color: rgba(6, 182, 212, 0.45);
+  color: #67e8f9;
+}
+.arBox {
+  display: block;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.8;
+}
+.ar-16-9 { width: 16px; height: 9px; }
+.ar-9-16 { width: 9px; height: 16px; }
+.ar-1-1 { width: 12px; height: 12px; }
+.ar-4-3 { width: 14px; height: 10.5px; }
+.ar-21-9 { width: 18px; height: 8px; }
 
 /* Grids */
 .engineRow { display: grid; grid-template-columns: 1fr; gap: 0; }
@@ -421,7 +462,7 @@ textarea {
 
 /* Buttons */
 .go {
-  margin-top: 18px;
+  margin-top: 16px;
   width: 100%;
   padding: 13px;
   border: 0;
@@ -443,14 +484,8 @@ textarea {
   box-shadow: 0 6px 24px rgba(139, 92, 246, 0.5);
   transform: translateY(-1px);
 }
-.go:active:not(:disabled) {
-  transform: translateY(1px);
-}
-.go:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
+.go:active:not(:disabled) { transform: translateY(1px); }
+.go:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 .hint {
   font-size: 11.5px;
   color: var(--mut);
@@ -463,7 +498,7 @@ textarea {
 }
 .hint b { color: var(--txt); }
 
-/* Character Boxes & System */
+/* Character System */
 .charBox {
   background: rgba(20, 24, 36, 0.6);
   border: 1px solid var(--line);
@@ -552,7 +587,7 @@ textarea {
   border: 1px solid rgba(255,255,255,0.25);
 }
 
-/* Results Section & Toolbar */
+/* Results Toolbar */
 .resultsHeader {
   display: flex;
   align-items: center;
@@ -561,11 +596,7 @@ textarea {
   gap: 12px;
   flex-wrap: wrap;
 }
-.resultsHeaderLeft {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.resultsHeaderLeft { display: flex; align-items: center; gap: 12px; }
 .resultsHeader h2 {
   font-size: 16px;
   margin: 0;
@@ -583,16 +614,8 @@ textarea {
   color: var(--mut);
   font-weight: 600;
 }
-.resultsToolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.searchBox {
-  position: relative;
-  width: 220px;
-}
+.resultsToolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.searchBox { position: relative; width: 200px; }
 .searchBox input {
   padding: 6px 10px 6px 28px;
   font-size: 12px;
@@ -631,7 +654,7 @@ textarea {
   color: #fff;
 }
 
-/* Grid & Cards */
+/* Cards & Grid */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
@@ -691,14 +714,14 @@ textarea {
   box-shadow: 0 0 10px var(--acc-glow);
 }
 
-/* Player Custom Overlay Controls */
+/* Player Overlay Toolbar */
 .playerOverlay {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   padding: 8px 12px;
-  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.85));
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.88));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -706,16 +729,10 @@ textarea {
   transition: opacity 0.2s ease;
   gap: 8px;
 }
-.videoContainer:hover .playerOverlay {
-  opacity: 1;
-}
-.playerControlsLeft, .playerControlsRight {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+.videoContainer:hover .playerOverlay { opacity: 1; }
+.playerControlsLeft, .playerControlsRight { display: flex; align-items: center; gap: 5px; }
 .btnPlayer {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #fff;
   border-radius: 6px;
@@ -785,9 +802,18 @@ textarea {
   background: rgba(255, 255, 255, 0.1);
   border-color: var(--acc);
 }
-.err { color: var(--err); font-size: 11.5px; white-space: pre-wrap; max-height: 90px; overflow-y: auto; background: rgba(244, 63, 94, 0.08); padding: 6px 8px; border-radius: 6px; }
+.err {
+  color: var(--err);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  max-height: 90px;
+  overflow-y: auto;
+  background: rgba(244, 63, 94, 0.08);
+  padding: 6px 8px;
+  border-radius: 6px;
+}
 
-/* Details & Accordions */
+/* Details */
 details {
   margin-top: 10px;
   background: rgba(20, 24, 35, 0.6);
@@ -802,9 +828,9 @@ summary:hover { color: var(--txt); }
 .modalOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(0, 0, 0, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -833,11 +859,7 @@ summary:hover { color: var(--txt); }
   border-bottom: 1px solid var(--line);
   background: rgba(20, 24, 35, 0.8);
 }
-.modalBody {
-  padding: 22px;
-  overflow-y: auto;
-  flex: 1;
-}
+.modalBody { padding: 22px; overflow-y: auto; flex: 1; }
 
 /* Lightbox Theater */
 .lightboxCard {
@@ -860,11 +882,7 @@ summary:hover { color: var(--txt); }
   justify-content: center;
   position: relative;
 }
-.lightboxPlayerPane video {
-  width: 100%;
-  max-height: 80vh;
-  object-fit: contain;
-}
+.lightboxPlayerPane video { width: 100%; max-height: 80vh; object-fit: contain; }
 .lightboxSidePane {
   border-left: 1px solid var(--line);
   padding: 20px;
@@ -873,6 +891,119 @@ summary:hover { color: var(--txt); }
   flex-direction: column;
   gap: 14px;
   background: #0f121b;
+}
+
+/* Video Comparison Modal */
+.compareCard {
+  background: #0f121b;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 1180px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.compareControlsBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: rgba(20, 24, 35, 0.7);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.compareViewArea {
+  position: relative;
+  width: 100%;
+  height: 60vh;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+}
+.compareSideBySide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+  gap: 2px;
+  background: var(--line);
+}
+.compareSidePane {
+  position: relative;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.compareSidePane video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.compareSideLabel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(0,0,0,0.7);
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.compareCurtainView {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.compareCurtainView video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.curtainTop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+}
+.curtainDivider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  background: var(--acc2);
+  cursor: ew-resize;
+  box-shadow: 0 0 12px var(--acc2-glow);
+  z-index: 10;
+}
+.curtainHandle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--acc2);
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #000;
+  font-weight: 900;
+  box-shadow: 0 0 14px rgba(0,0,0,0.8);
 }
 
 /* Character Library */
@@ -918,7 +1049,7 @@ summary:hover { color: var(--txt); }
 .charTurnStrip img { width: 100%; height: 100%; object-fit: cover; background: #000; }
 .charCardBody { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
 
-/* Templates Grid */
+/* Templates */
 .tplGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -996,6 +1127,9 @@ a:hover { text-decoration: underline; }
     </div>
 
     <div class="headerActions">
+      <button id="btnOpenCompareHeader" type="button" class="btnHeader" title="Vorher / Nachher Vergleich zweier Videos">
+        <span>⚖️</span> <b>Vergleich</b>
+      </button>
       <button id="btnOpenTemplatesHeader" type="button" class="btnHeader">
         <span>✨</span> <b>Inspiration</b>
       </button>
@@ -1033,22 +1167,26 @@ a:hover { text-decoration: underline; }
 
     <label for="prompt">
       <span>Prompt (Deutsch oder Englisch)</span>
-      <small id="promptCount">0 Zeichen</small>
+      <small id="promptCount">0 Zeichen · 0 Wörter</small>
     </label>
     <textarea id="prompt" placeholder="z. B. Eine junge Ärztin in dunkelblauen Scrubs geht morgens durch einen hellen Klinikflur, bleibt am Fenster stehen und blickt nach draußen. Sanfte Steadicam-Kamerafahrt, natürliches Morgenlicht, fotorealistische Hautdetails."></textarea>
     
     <div class="promptToolbar">
-      <div class="promptTagsRow">
-        <span class="promptTag" data-tag="Cinematic 8K, 35mm anamorphic lens, shallow depth of field, natural film grain">🎬 Kino 8K</span>
-        <span class="promptTag" data-tag="Dunkelblaue Klinik-Scrubs, Stethoskop, Klinikflur, helle Fenster">🏥 Klinik &amp; Scrubs</span>
-        <span class="promptTag" data-tag="Natural skin texture, visible micro-pores, gentle eye micro-saccades, subtle blink">✨ Photoreal Porträt</span>
-        <span class="promptTag" data-tag="Golden hour sunset, warm rim lighting, soft atmospheric haze">🌅 Golden Hour</span>
-        <span class="promptTag" data-tag="Futuristic city, neon reflections on wet asphalt, volumetric mist">🏙️ Cyberpunk Drone</span>
-        <span class="promptTag" data-tag="Ultra slow-motion 120fps macro shot, razor-sharp optics">🔍 Makro Slow-Mo</span>
+      <!-- Tag Categories -->
+      <div class="tagCatRow">
+        <button type="button" class="tagCatBtn active" data-cat="kamera">🎥 Kamera</button>
+        <button type="button" class="tagCatBtn" data-cat="licht">💡 Licht</button>
+        <button type="button" class="tagCatBtn" data-cat="detail">✨ Detail</button>
+        <button type="button" class="tagCatBtn" data-cat="medizin">🏥 Klinik</button>
+        <button type="button" class="tagCatBtn" data-cat="stil">🎬 Ästhetik</button>
+      </div>
+      <div class="promptTagsRow" id="promptTagsRow">
+        <!-- Rendered dynamically based on selected category -->
       </div>
       <div class="promptActionsRow">
         <div class="promptActionsLeft">
           <button type="button" id="btnEnhanceNow" class="btnMiniAction enhance" title="Prompt mit lokalem Qwen-KI-Modell verfeinern">✨ Mit KI optimieren</button>
+          <button type="button" id="btnUndoPrompt" class="btnMiniAction" style="display:none;color:var(--warn)" title="Vorherigen Prompt wiederherstellen">↩️ Rückgängig</button>
           <button type="button" id="btnRandomPrompt" class="btnMiniAction" title="Zufällige Pro-Inspiration einfügen">🎲 Zufalls-Prompt</button>
           <button type="button" id="btnClearPrompt" class="btnMiniAction" title="Prompt leeren">🗑️</button>
         </div>
@@ -1072,8 +1210,20 @@ a:hover { text-decoration: underline; }
     
     <div class="row3">
       <div><label for="seconds">Dauer</label><select id="seconds"></select></div>
-      <div><label for="aspect">Format</label><select id="aspect"></select></div>
+      <div>
+        <label for="aspect">Format</label>
+        <select id="aspect"></select>
+      </div>
       <div><label for="count">Varianten</label><select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+    </div>
+
+    <!-- Visual Aspect Ratio Chips -->
+    <div class="aspectChips" id="aspectChips">
+      <button type="button" class="aspectChip active" data-ar="16:9"><span class="arBox ar-16-9"></span>16:9</button>
+      <button type="button" class="aspectChip" data-ar="9:16"><span class="arBox ar-9-16"></span>9:16</button>
+      <button type="button" class="aspectChip" data-ar="1:1"><span class="arBox ar-1-1"></span>1:1</button>
+      <button type="button" class="aspectChip" data-ar="4:3"><span class="arBox ar-4-3"></span>4:3</button>
+      <button type="button" class="aspectChip" data-ar="21:9"><span class="arBox ar-21-9"></span>21:9</button>
     </div>
 
     <div id="customDurationBox" style="display:none;background:rgba(20,24,35,0.7);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px">
@@ -1410,12 +1560,72 @@ a:hover { text-decoration: underline; }
       </div>
 
       <div style="display:flex;flex-direction:column;gap:6px;margin-top:auto">
+        <button id="btnLightboxSnapshot" type="button" class="btnHeader" style="padding:8px 12px;font-size:12px;width:100%;justify-content:center">📸 Frame als PNG speichern</button>
         <div style="display:flex;gap:8px">
           <button id="btnLightboxDownload" type="button" class="go" style="margin-top:0;padding:8px 12px;font-size:12px;flex:1">💾 Video herunterladen</button>
           <button id="btnLightboxReveal" type="button" class="btnHeader" style="padding:8px 12px;font-size:12px">📂 Im Finder</button>
         </div>
         <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:6px">
           Shortcuts: <b>Space</b> Play/Pause · <b>←/→</b> Frame Step · <b>L</b> Loop · <b>Esc</b> Schließen
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VIDEO COMPARISON MODAL -->
+<div id="compareModal" class="modalOverlay" style="display:none">
+  <div class="compareCard">
+    <div class="modalHeader">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:18px">⚖️</span>
+        <h3 style="margin:0;font-size:15px;font-weight:700">Video-Vergleich · Vorher / Nachher &amp; A/B Split</h3>
+      </div>
+      <button id="btnCloseCompare" type="button" class="btnSmall" style="font-size:15px;line-height:1;padding:4px 8px">✕</button>
+    </div>
+
+    <div class="compareControlsBar">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:11px;color:var(--mut);font-weight:600">Video A:</span>
+        <select id="compareSelA" style="width:230px;font-size:11.5px;padding:5px 8px"></select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:11px;color:var(--acc2);font-weight:600">Video B:</span>
+        <select id="compareSelB" style="width:230px;font-size:11.5px;padding:5px 8px"></select>
+      </div>
+
+      <div class="tabs" style="grid-template-columns:1fr 1fr;margin:0;padding:2px;width:190px">
+        <button type="button" id="btnCompCurtain" class="on" style="padding:4px 6px;font-size:11px">Split-Curtain</button>
+        <button type="button" id="btnCompSide" style="padding:4px 6px;font-size:11px">Side-by-Side</button>
+      </div>
+
+      <div style="margin-left:auto;display:flex;gap:6px">
+        <button type="button" id="btnCompPlayPause" class="btnSmall" style="padding:5px 12px;font-weight:700">▶ Abspielen</button>
+        <button type="button" id="btnCompSyncSeek" class="btnSmall" title="An den Anfang springen">⏮ Anfang</button>
+      </div>
+    </div>
+
+    <div class="compareViewArea" id="compareViewArea">
+      <!-- Curtain View Mode -->
+      <div id="compCurtainWrap" class="compareCurtainView">
+        <video id="compVidB" playsinline loop></video>
+        <div id="compCurtainTop" class="curtainTop">
+          <video id="compVidA" playsinline loop></video>
+        </div>
+        <div id="curtainDivider" class="curtainDivider">
+          <div class="curtainHandle">⇹</div>
+        </div>
+      </div>
+
+      <!-- Side-by-Side View Mode -->
+      <div id="compSideWrap" class="compareSideBySide" style="display:none">
+        <div class="compareSidePane">
+          <span class="compareSideLabel">Video A (Referenz)</span>
+          <video id="compSideVidA" playsinline loop></video>
+        </div>
+        <div class="compareSidePane">
+          <span class="compareSideLabel" style="color:var(--acc2)">Video B (Ergebnis)</span>
+          <video id="compSideVidB" playsinline loop></video>
         </div>
       </div>
     </div>

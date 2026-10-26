@@ -13,8 +13,9 @@ COMFY = "http://127.0.0.1:8188"
 SUPPORT = Path.home() / "Library/Application Support/OryviaVideoStudio"
 LEASE = SUPPORT / "memory-lease.json"
 BASE_ENV = {
-    "PYTORCH_ENABLE_MPS_FALLBACK": "1", "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "1.1",
-    "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.9", "MTL_SHADER_VALIDATION": "0", "METAL_DEBUG_ERROR_MODE": "0",
+    "PYTORCH_ENABLE_MPS_FALLBACK": "1", "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "1.25",
+    "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.85", "PYTORCH_MPS_FORCE_CONTIGUOUS": "1",
+    "MTL_SHADER_VALIDATION": "0", "METAL_DEBUG_ERROR_MODE": "0",
     "OMP_NUM_THREADS": "12", "VECLIB_MAXIMUM_THREADS": "12", "MKL_NUM_THREADS": "12",
     "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
 }
