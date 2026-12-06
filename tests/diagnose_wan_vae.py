@@ -4,7 +4,7 @@ import json,time,urllib.request
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 HOST='http://127.0.0.1:8188'
-COMFY=Path.home()/'Documents/comfy/ComfyUI'
+COMFY=Path.home()/'ComfyUI'
 name='ovs_wan_vae_roundtrip.png'
 from PIL import Image
 with Image.open(ROOT/'tests/i2v_reference.png') as im:

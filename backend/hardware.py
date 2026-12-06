@@ -8,17 +8,41 @@ import time
 from pathlib import Path
 import aiohttp
 
-COMFY_DIR = Path.home() / "Documents/comfy/ComfyUI"
+COMFY_DIR = Path.home() / "ComfyUI"
 COMFY = "http://127.0.0.1:8188"
 SUPPORT = Path.home() / "Library/Application Support/OryviaVideoStudio"
 LEASE = SUPPORT / "memory-lease.json"
 BASE_ENV = {
-    "PYTORCH_ENABLE_MPS_FALLBACK": "1", "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "1.25",
-    "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.85", "PYTORCH_MPS_FORCE_CONTIGUOUS": "1",
-    "MTL_SHADER_VALIDATION": "0", "METAL_DEBUG_ERROR_MODE": "0",
-    "OMP_NUM_THREADS": "12", "VECLIB_MAXIMUM_THREADS": "12", "MKL_NUM_THREADS": "12",
+    "PYTORCH_ENABLE_MPS_FALLBACK": "1",
+    "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.0",
+    "PYTORCH_MPS_LOW_WATERMARK_RATIO": "0.0",
+    "PYTORCH_MPS_FORCE_CONTIGUOUS": "1",
+    "MTL_SHADER_VALIDATION": "0",
+    "METAL_DEBUG_ERROR_MODE": "0",
+    "OMP_NUM_THREADS": "12",
+    "VECLIB_MAXIMUM_THREADS": "12",
+    "MKL_NUM_THREADS": "12",
     "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
 }
+WHITELIST_NODES = [
+    "ComfyUI-GGUF",
+    "h3-relay",
+    "H3-Optimizations",
+    "comfyui-SelfLift",
+    "comfyui-h3-oneclick-swap",
+    "ComfyUI-MiniMaxH3-Context-Loop",
+    "ComfyUI-Fantastic-MiniMaxH3-PromptBuilder",
+    "ComfyUI-H3-FaceRefine",
+    "comfyui-image-detail-contrast",
+    "Orion4D_FXMax",
+    "comfyui-websocket-reconnect-fix",
+    "ComfyUI-KJNodes",
+    "ComfyUI-VideoHelperSuite",
+    "ComfyUI-Impact-Pack",
+    "ComfyUI-Impact-Subpack",
+    "comfyui_controlnet_aux",
+    "SolarRenderer",
+]
 
 
 async def request(session, method, url, **kw):
@@ -39,21 +63,69 @@ async def alive(session):
         return False
 
 
+async def has_node(session, node_name: str) -> bool:
+    try:
+        status, data = await request(session, "GET", f"{COMFY}/object_info/{node_name}", timeout=aiohttp.ClientTimeout(total=5))
+        return status == 200 and isinstance(data, dict) and node_name in data
+    except Exception:
+        return False
+
+
+async def sanitize_workflow_for_comfy(session, wf: dict) -> dict:
+    """If an external ComfyUI instance is running without H3MemoryOptimization loaded, bypass mem_opt gracefully."""
+    if "mem_opt" in wf and not await has_node(session, "H3MemoryOptimization"):
+        src_link = wf["mem_opt"].get("inputs", {}).get("model", ["attn", 0])
+        wf.pop("mem_opt", None)
+        for node in wf.values():
+            inputs = node.get("inputs", {})
+            for k, v in list(inputs.items()):
+                if v == ["mem_opt", 0]:
+                    inputs[k] = src_link
+    return wf
+
+
 async def ensure_comfy(session):
     if await alive(session):
         return
-    env = {**os.environ, **BASE_ENV}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "VIRTUAL_ENV", "__PYVENV"))}
+    env.update(BASE_ENV)
     SUPPORT.mkdir(parents=True, exist_ok=True)
     with (SUPPORT / "comfyui.log").open("a") as log:
-        subprocess.Popen([str(COMFY_DIR / ".venv/bin/python"), "main.py", "--listen", "127.0.0.1", "--port", "8188",
-                          "--use-pytorch-cross-attention", "--preview-method", "none", "--offline",
-                          "--disable-all-custom-nodes", "--whitelist-custom-nodes", "ComfyUI-GGUF", "h3-relay"],
-                         cwd=COMFY_DIR, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        subprocess.Popen(
+            [
+                str(COMFY_DIR / ".venv/bin/python"),
+                "main.py",
+                "--listen", "127.0.0.1",
+                "--port", "8188",
+                "--reserve-vram", "16",
+                "--use-pytorch-cross-attention",
+                "--preview-method", "none",
+                "--offline",
+                "--disable-all-custom-nodes",
+                "--whitelist-custom-nodes",
+                *WHITELIST_NODES,
+            ],
+            cwd=COMFY_DIR,
+            env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
     for _ in range(90):
         await asyncio.sleep(2)
         if await alive(session):
             return
     raise RuntimeError("ComfyUI startet nicht; siehe comfyui.log")
+
+
+async def free_comfy_memory(session):
+    """Ask ComfyUI to unload cached models and empty MPS cache when idle."""
+    try:
+        if await alive(session) and await idle(session):
+            await request(session, "POST", COMFY + "/free", json={"unload_models": True, "free_memory": True})
+            await asyncio.sleep(1.5)
+    except Exception:
+        pass
 
 
 async def idle(session):
@@ -75,7 +147,7 @@ async def wait_idle(session, job, bound=43200):
 async def acquire_memory(session, job, exclude_port: int | None = None):
     # Lease survives app restart and accumulates ports across a multi-job batch.
     lease = json.loads(LEASE.read_text()) if LEASE.exists() else {"ports": [], "ollama": []}
-    for port in (8092, 8094):
+    for port in (8094, 8092):
         if exclude_port and port == exclude_port:
             continue
         base = f"http://127.0.0.1:{port}"
@@ -107,8 +179,11 @@ async def acquire_memory(session, job, exclude_port: int | None = None):
         if name not in lease["ollama"]:
             lease["ollama"].append(name)
         LEASE.write_text(json.dumps(lease))
-        status, _ = await request(session, "POST", "http://127.0.0.1:11434/api/generate", json={"model": name, "keep_alive": 0},
-                                  timeout=aiohttp.ClientTimeout(total=90))
+        status, _ = await request(
+            session, "POST", "http://127.0.0.1:11434/api/generate",
+            json={"model": name, "keep_alive": 0},
+            timeout=aiohttp.ClientTimeout(total=90),
+        )
         if status != 200:
             raise RuntimeError(f"Ollama Speicherfreigabe fehlgeschlagen: HTTP {status}")
         job["log"].append(f"Ollama {name} entladen; lädt bei der nächsten Nutzung wieder")
@@ -143,10 +218,30 @@ async def release_memory(session, restore, job):
 def telemetry():
     def command(args):
         return subprocess.run(args, capture_output=True, text=True, timeout=7).stdout
+
     free = command(["memory_pressure", "-Q"])
     percent = re.search(r"free percentage:\s*(\d+)%", free)
+    free_pct = int(percent[1]) if percent else None
+    ram_total_gb = 64.0
+    ram_used_gb = round(ram_total_gb * (100 - free_pct) / 100.0, 1) if free_pct is not None else None
+
     data = command(["ioreg", "-r", "-c", "AGXAccelerator", "-l"])
     gpu = re.search(r'"Device Utilization %"\s*=\s*(\d+)', data)
-    swap = command(["sysctl", "-n", "vm.swapusage"])
-    return {"mem_free_pct": int(percent[1]) if percent else None, "gpu": int(gpu[1]) if gpu else None,
-            "swap": swap.strip(), "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory"}
+    ren = re.search(r'"Renderer Utilization %"\s*=\s*(\d+)', data)
+    til = re.search(r'"Tiler Utilization %"\s*=\s*(\d+)', data)
+
+    swap = command(["sysctl", "-n", "vm.swapusage"]).strip()
+    swap_used = re.search(r"used\s*=\s*([\d.]+)M", swap)
+    swap_used_mb = float(swap_used[1]) if swap_used else 0.0
+
+    return {
+        "mem_free_pct": free_pct,
+        "ram_used_gb": ram_used_gb,
+        "ram_total_gb": ram_total_gb,
+        "gpu": int(gpu[1]) if gpu else None,
+        "renderer_util": int(ren[1]) if ren else None,
+        "tiler_util": int(til[1]) if til else None,
+        "swap": swap,
+        "swap_used_mb": swap_used_mb,
+        "hardware": "Apple M4 Max · 40-Core GPU · 64 GB Unified Memory",
+    }

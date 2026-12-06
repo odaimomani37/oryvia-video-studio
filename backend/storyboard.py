@@ -97,6 +97,29 @@ def generate_deterministic_storyboard(
             "error": None,
         }]
 
+    # Check if prompt already contains explicit [Scene X] / [Shot X] blocks
+    explicit_blocks = re.split(r"(?=\[(?:Scene|Shot|Szene)\s*\d+\])", prompt.strip(), flags=re.IGNORECASE)
+    explicit_blocks = [b.strip() for b in explicit_blocks if b.strip() and re.match(r"^\[(?:Scene|Shot|Szene)\s*\d+\]", b.strip(), flags=re.IGNORECASE)]
+    if len(explicit_blocks) >= total_scenes:
+        scenes_explicit: list[dict[str, Any]] = []
+        for i, dur in enumerate(durations):
+            idx = i + 1
+            block = re.sub(r"^\[(?:Scene|Shot|Szene)\s*\d+\]\s*", "", explicit_blocks[i], flags=re.IGNORECASE).strip()
+            cam = CAMERA_PERSPECTIVES[i % len(CAMERA_PERSPECTIVES)]
+            scenes_explicit.append({
+                "scene": idx,
+                "duration": dur,
+                "title": f"Szene {idx}/{total_scenes}",
+                "prompt": block,
+                "camera": cam,
+                "status": "pending",
+                "clip_path": None,
+                "last_frame_path": None,
+                "attempts": 0,
+                "error": None,
+            })
+        return scenes_explicit
+
     core_subject, setting = extract_core_subject(prompt)
     scenes: list[dict[str, Any]] = []
     

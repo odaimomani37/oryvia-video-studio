@@ -10,6 +10,8 @@ ASPECTS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "image"]
 PRESET_SECONDS = [5, 10, 30, 60, 300, 600, 900, 1200, 1800]
 VALID_FPS = [24, 30, 60]
 VALID_TRANSITIONS = ["cut", "crossfade"]
+VALID_UPSCALES = ("720p", "1080p", "4k_auto", "4k_native", "4k", "none")
+VALID_UPSCALER_MODELS = ("clear_reality_x4", "span_kendata_x4", "realesrgan_x4plus")
 
 H3_NOTICE = "MiniMax H3: Die Community-Lizenz schließt EU/UK/USA/Südkorea aus. Eine passende ausdrückliche Lizenz ist vor lokaler Nutzung nötig."
 H3_LICENSE = Path.home() / "Library/Application Support/OryviaVideoStudio/h3-license-confirmation.txt"
@@ -176,8 +178,8 @@ def validate_generation(fields: dict, images: list, settings: dict | None = None
         raise ValueError("Referenz-Modus braucht mindestens ein Bild")
     if len(images) == 2 and fields.get("use_last_frame") != "1":
         raise ValueError("Zwei Bilder: Option 'letzter Frame' aktivieren")
-    upscale = fields.get("upscale") or settings.get("delivery_upscale", "1080p")
-    if upscale not in ("none", "1080p", "4k"):
+    upscale = fields.get("upscale") or settings.get("delivery_upscale", "4k_auto")
+    if upscale not in VALID_UPSCALES:
         raise ValueError("Ungültiges Exportformat")
         
     return {
@@ -212,8 +214,10 @@ def validate_settings(body: dict, current: dict) -> dict:
     if not out.is_absolute() or not out.is_relative_to(Path.home()) or out == Path.home():
         raise ValueError("Ausgabeordner muss ein Unterordner des Benutzerordners sein")
     result["output_dir"] = str(out)
-    if result["delivery_upscale"] not in ("none", "1080p", "4k"):
+    if result["delivery_upscale"] not in VALID_UPSCALES:
         raise ValueError("Exportformat ungültig")
+    if "upscaler_model" in result and result["upscaler_model"] not in VALID_UPSCALER_MODELS:
+        raise ValueError("KI-Upscaler-Modell ungültig")
     if result["default_engine"] not in engines():
         raise ValueError("Standardmodell ungültig")
     if result["default_aspect"] not in ASPECTS:
@@ -270,7 +274,7 @@ def validate_character_swap(fields: dict, files: dict, settings: dict | None = N
     if not target_video or not Path(target_video).is_file():
         raise ValueError("Gültiges Zielvideo erforderlich")
 
-    model = fields.get("model") or settings.get("default_swap_model", "coreml_neural")
+    model = fields.get("model") or settings.get("default_swap_model", "h3_v15")
     if model not in SWAP_MODELS:
         raise ValueError(f"Unbekanntes Character Swap Modell: {model}")
 
@@ -283,23 +287,25 @@ def validate_character_swap(fields: dict, files: dict, settings: dict | None = N
         raise ValueError(f"Ungültige Gesichtsauswahl: {face_selector}")
 
     try:
-        swap_strength = float(fields.get("swap_strength", 1.0))
+        swap_strength = float(fields.get("swap_strength", 0.95))
         if not (0.1 <= swap_strength <= 1.0):
             raise ValueError()
     except (ValueError, TypeError):
         raise ValueError("Swap-Stärke muss zwischen 0.1 und 1.0 liegen")
 
+    use_expression_restorer = fields.get("use_expression_restorer", "0") in ("1", "true", True)
+    use_enhancer = fields.get("use_enhancer", "0") in ("1", "true", True)
     preserve_expression = fields.get("preserve_expression", "1") in ("1", "true", True)
     try:
-        expression_factor = int(fields.get("expression_factor", 85))
+        expression_factor = int(fields.get("expression_factor", 95))
         if not (10 <= expression_factor <= 150):
             raise ValueError()
     except (ValueError, TypeError):
         raise ValueError("Mimik-Erhalt-Faktor muss zwischen 10 und 150 liegen")
 
     use_occlusion = fields.get("use_occlusion", "1") in ("1", "true", True)
-    upscale = fields.get("upscale") or settings.get("delivery_upscale", "1080p")
-    if upscale not in ("none", "1080p", "4k"):
+    upscale = fields.get("upscale") or settings.get("delivery_upscale", "4k_auto")
+    if upscale not in VALID_UPSCALES:
         raise ValueError("Ungültiges Exportformat")
 
     # Character-specific settings
@@ -308,10 +314,10 @@ def validate_character_swap(fields: dict, files: dict, settings: dict | None = N
         ref_mode = "face_body"
 
     try:
-        face_strength = float(fields.get("face_strength", char_data.get("face_strength", swap_strength) if char_data else swap_strength))
+        face_strength = float(fields.get("face_strength", char_data.get("face_strength", 0.95) if char_data else 0.95))
         face_strength = max(0.1, min(1.0, face_strength))
     except (ValueError, TypeError):
-        face_strength = swap_strength
+        face_strength = 0.95
 
     try:
         body_strength = float(fields.get("body_strength", char_data.get("body_strength", 0.90) if char_data else 0.90))
@@ -354,6 +360,8 @@ def validate_character_swap(fields: dict, files: dict, settings: dict | None = N
         "preserve_expression": preserve_expression,
         "expression_factor": expression_factor,
         "use_occlusion": use_occlusion,
+        "use_expression_restorer": use_expression_restorer,
+        "use_enhancer": use_enhancer,
         "upscale": upscale,
         "prompt": fields.get("prompt", f"Character Swap ({model})"),
         "preset": quality,

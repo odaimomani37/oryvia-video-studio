@@ -4,8 +4,11 @@ let CSWAP_PORT_FILE = null, CSWAP_TURN_FILE = null, CSWAP_VIDEO_FILE = null, CSW
 let CHARACTERS = [], ACTIVE_SWAP_CHAR_ID = '', ACTIVE_GEN_CHAR_ID = '', REF_MODE = 'face_body';
 let CSWAP_TURN_VIEWS = [], CUSTOM_ANGLE_MAP = [0, 45, 90, 135, 180, 225, 270, 315];
 let ALL_JOBS = [], CURRENT_FILTER = 'all', SEARCH_QUERY = '';
+let LAST_STATUS = null;
 let PROMPT_TEMPLATES_DATA = [];
 let PROMPT_HISTORY = [];
+let OJ_VIDEO_FILE = null, OJ_REF_FILE = null, OJ_SRC_MODE = 'studio', OJ_PAINT_ACTIVE = false, OJ_ERASE_ACTIVE = false, OJ_HAS_PAINT = false;
+let OJ_DETECTED_TRACKS = [], OJ_SLOT_FILES = {};
 
 const $ = id => document.getElementById(id);
 const ACTIVE = new Set(['queued', 'running', 'cancelling', 'paused']);
@@ -173,6 +176,22 @@ async function loadCharacters() {
         genSel.appendChild(opt);
       });
       if (ACTIVE_GEN_CHAR_ID) genSel.value = ACTIVE_GEN_CHAR_ID;
+    }
+
+    // Populate OpenJutsu dropdown
+    const ojSel = $('ojCharSelect');
+    if (ojSel) {
+      const prevOj = ojSel.value;
+      ojSel.replaceChildren(new Option('Gespeicherten Charakter wählen (oder eigenes Referenzbild hochladen)', ''));
+      CHARACTERS.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `👤 ${c.name} (8-View & Identity Lock)`;
+        ojSel.appendChild(opt);
+      });
+      if (prevOj) ojSel.value = prevOj;
+      else if (CHARACTERS.length) ojSel.value = CHARACTERS[0].id;
+      if ($('ojActiveCharInfo')) $('ojActiveCharInfo').style.display = ojSel.value ? 'block' : 'none';
     }
 
     renderCharLibraryGrid();
@@ -563,8 +582,12 @@ function refresh() {
   optionList($('preset'), Object.entries(e.presets).map(([k, p]) => [k, p.label]), defaultPreset(eng));
   optionList($('seconds'), PRESET_DURATIONS, CFG.settings.default_seconds || 5);
   onDurationChange();
+  const upVal = $('upscale') ? $('upscale').value : '4k_auto';
+  const btnText = (upVal === '4k_auto' || upVal === '4k' || upVal === '4k_native')
+    ? '<span>🎬</span> 4K Video generieren'
+    : `<span>🎬</span> Video generieren (${upVal.toUpperCase()})`;
   $('go').disabled = !e.available;
-  $('go').innerHTML = e.available ? '<span>🎬</span> Video generieren' : (e.quality_notice ? 'Wegen Bildfehlern deaktiviert' : 'Modelldownload wird geprüft');
+  $('go').innerHTML = e.available ? btnText : (e.quality_notice ? 'Wegen Bildfehlern deaktiviert' : 'Modelldownload wird geprüft');
   $('hint').innerHTML = HINTS[eng] + (e.quality_notice ? '<p class=notice>' + esc(e.quality_notice) + '</p>' : '');
   $('lastWrap').style.display = eng === 'h3' && MODE === 'i2v' ? 'flex' : 'none';
   $('dropHint').textContent = MODE === 'r2v' ? 'bis zu 9 Bilder' : eng === 'h3' ? 'Startbild; zweites Bild optional als letzter Frame' : 'Ein Startbild · Bildinhalt wird animiert';
@@ -595,15 +618,32 @@ async function loadStudioVideos() {
   try {
     const res = await api('/api/character-swap/source-videos');
     const sel = $('cswapSourceVideo');
+    const ojSel = $('ojSourceVideo');
     if (!res.videos || !res.videos.length) {
-      sel.replaceChildren(new Option('Noch keine fertigen Studio-Videos vorhanden', ''));
+      if (sel) sel.replaceChildren(new Option('Noch keine fertigen Studio-Videos vorhanden', ''));
+      if (ojSel) ojSel.replaceChildren(new Option('Noch keine fertigen Studio-Videos vorhanden', ''));
     } else {
-      sel.replaceChildren(...res.videos.map(v => {
-        const opt = document.createElement('option');
-        opt.value = v.id;
-        opt.textContent = `${v.title} (${v.engine.toUpperCase()}, ${v.duration}s)`;
-        return opt;
-      }));
+      if (sel) {
+        sel.replaceChildren(...res.videos.map(v => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          opt.textContent = `${v.title} (${v.engine.toUpperCase()}, ${v.duration}s)`;
+          return opt;
+        }));
+      }
+      if (ojSel) {
+        const prev = ojSel.value;
+        ojSel.replaceChildren(...res.videos.map(v => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          opt.textContent = `${v.title} (${v.engine.toUpperCase()}, ${v.duration}s)`;
+          return opt;
+        }));
+        if (prev && [...ojSel.options].some(o => o.value === prev)) ojSel.value = prev;
+        if (OJ_SRC_MODE === 'studio' && ojSel.value && $('ojPreviewVideo')) {
+          $('ojPreviewVideo').src = `/media/${ojSel.value}/video`;
+        }
+      }
     }
   } catch (e) {
     console.error('Konnte Studio-Videos nicht laden:', e);
@@ -624,6 +664,14 @@ function setMode(mode) {
     b.classList.toggle('on', b.dataset.m === mode);
     b.setAttribute('aria-pressed', b.dataset.m === mode);
   });
+  if ($('openjutsuBox')) $('openjutsuBox').style.display = mode === 'openjutsu' ? 'block' : 'none';
+  if (mode === 'openjutsu') {
+    $('genBox').style.display = 'none';
+    $('cswapBox').style.display = 'none';
+    loadStudioVideos();
+    onOjModeChange();
+    return;
+  }
   if (mode === 'cswap') {
     $('genBox').style.display = 'none';
     $('cswapBox').style.display = 'block';
@@ -674,6 +722,254 @@ function addFiles(list) {
   }
   FILES.push(...candidates);
   drawThumbs();
+}
+
+// ======================================================================
+// OpenJutsu Studio Interactive Controllers & Canvas Mask Editor
+// ======================================================================
+
+const OJ_LIGHT_LOOKS_UI = [
+  { id: 'golden_halo', label: 'Golden Halo', thumb: '/static/relight/golden_halo.webp' },
+  { id: 'cold_beam', label: 'Cold Beam', thumb: '/static/relight/cold_beam.webp' },
+  { id: 'red_blue_gels', label: 'Red & Blue Gels', thumb: '/static/relight/red_blue_gels.webp' },
+  { id: 'magenta_club', label: 'Magenta Club', thumb: '/static/relight/magenta_club.webp' },
+  { id: 'teal_lasers', label: 'Teal Lasers', thumb: '/static/relight/teal_lasers.webp' },
+  { id: 'toxic_green', label: 'Toxic Green', thumb: '/static/relight/toxic_green.webp' },
+  { id: 'lime_purple', label: 'Lime & Purple', thumb: '/static/relight/lime_purple.webp' },
+  { id: 'cyan_orb', label: 'Cyan Orb', thumb: '/static/relight/cyan_orb.webp' },
+  { id: 'red_room', label: 'Red Room', thumb: '/static/relight/red_room.webp' },
+];
+
+function renderOjLightLooksGrid() {
+  const grid = $('ojLightLooksGrid');
+  if (!grid) return;
+  const cur = $('ojRelightPreset').value;
+  grid.replaceChildren(...OJ_LIGHT_LOOKS_UI.map(item => {
+    const div = document.createElement('div');
+    div.className = 'viewTile' + (cur === item.id ? ' active' : '');
+    div.style.cursor = 'pointer';
+    div.innerHTML = `
+      <img src="${item.thumb}" alt="${esc(item.label)}" style="aspect-ratio:16/10;object-fit:cover;width:100%;border-radius:5px">
+      <div style="font-size:9.5px;font-weight:600;color:${cur === item.id ? '#fbbf24' : 'var(--txt)'};text-align:center">${esc(item.label)}</div>
+    `;
+    div.onclick = () => {
+      $('ojRelightPreset').value = item.id;
+      renderOjLightLooksGrid();
+    };
+    return div;
+  }));
+}
+
+function onOjModeChange() {
+  const m = $('ojMode') ? $('ojMode').value : 'character_swap';
+  if ($('ojAdvPanel')) $('ojAdvPanel').style.display = m === 'advanced_swap' ? 'block' : 'none';
+  if ($('ojObjPanel')) $('ojObjPanel').style.display = m === 'object_swap' ? 'block' : 'none';
+  if ($('ojRelightPanel')) $('ojRelightPanel').style.display = m === 'relighting' ? 'block' : 'none';
+  if ($('ojFacePanel')) $('ojFacePanel').style.display = m === 'face_refinement' ? 'block' : 'none';
+  if ($('ojCharSection')) {
+    $('ojCharSection').style.display = (m === 'relighting' || m === 'post_processing') ? 'none' : 'block';
+  }
+  if ($('ojPostDetails')) {
+    if (m === 'post_processing') {
+      $('ojPostDetails').open = true;
+      if ($('ojApplyPost')) $('ojApplyPost').checked = true;
+    }
+  }
+  if (m === 'relighting') renderOjLightLooksGrid();
+}
+
+function setOjSrcMode(sm) {
+  OJ_SRC_MODE = sm;
+  $('btnOjSrcStudio').style.background = sm === 'studio' ? 'rgba(245,158,11,0.2)' : 'rgba(255,255,255,0.06)';
+  $('btnOjSrcUpload').style.background = sm === 'upload' ? 'rgba(245,158,11,0.2)' : 'rgba(255,255,255,0.06)';
+  $('ojStudioSelectWrap').style.display = sm === 'studio' ? 'block' : 'none';
+  $('ojUploadWrap').style.display = sm === 'upload' ? 'block' : 'none';
+  const vid = $('ojPreviewVideo');
+  if (sm === 'studio' && $('ojSourceVideo').value) {
+    vid.src = `/media/${$('ojSourceVideo').value}/video`;
+  } else if (sm === 'upload' && OJ_VIDEO_FILE) {
+    vid.src = URL.createObjectURL(OJ_VIDEO_FILE);
+  }
+}
+
+function initOjMaskCanvas() {
+  const canvas = $('ojMaskCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((clientX - r.left) / r.width) * canvas.width,
+      y: ((clientY - r.top) / r.height) * canvas.height
+    };
+  }
+
+  function paintAt(e) {
+    if (!drawing || (!OJ_PAINT_ACTIVE && !OJ_ERASE_ACTIVE)) return;
+    e.preventDefault();
+    const p = getPos(e);
+    const rad = +($('ojBrushSize')?.value || 28);
+    ctx.save();
+    if (OJ_ERASE_ACTIVE) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.85)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+      OJ_HAS_PAINT = true;
+    }
+    ctx.restore();
+  }
+
+  canvas.addEventListener('mousedown', e => { drawing = true; paintAt(e); });
+  canvas.addEventListener('mousemove', paintAt);
+  window.addEventListener('mouseup', () => { drawing = false; });
+
+  $('btnOjTogglePaint').onclick = () => {
+    OJ_PAINT_ACTIVE = !OJ_PAINT_ACTIVE;
+    if (OJ_PAINT_ACTIVE) OJ_ERASE_ACTIVE = false;
+    canvas.style.pointerEvents = (OJ_PAINT_ACTIVE || OJ_ERASE_ACTIVE) ? 'auto' : 'none';
+    canvas.style.cursor = OJ_PAINT_ACTIVE ? 'crosshair' : 'default';
+    $('btnOjTogglePaint').style.borderColor = OJ_PAINT_ACTIVE ? '#fbbf24' : 'var(--line)';
+    $('btnOjEraser').style.borderColor = 'var(--line)';
+  };
+
+  $('btnOjEraser').onclick = () => {
+    OJ_ERASE_ACTIVE = !OJ_ERASE_ACTIVE;
+    if (OJ_ERASE_ACTIVE) OJ_PAINT_ACTIVE = false;
+    canvas.style.pointerEvents = (OJ_PAINT_ACTIVE || OJ_ERASE_ACTIVE) ? 'auto' : 'none';
+    canvas.style.cursor = OJ_ERASE_ACTIVE ? 'cell' : 'default';
+    $('btnOjEraser').style.borderColor = OJ_ERASE_ACTIVE ? '#fbbf24' : 'var(--line)';
+    $('btnOjTogglePaint').style.borderColor = 'var(--line)';
+  };
+
+  $('btnOjClearMask').onclick = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    OJ_HAS_PAINT = false;
+  };
+}
+
+async function getOjPaintedMaskBlob() {
+  if (!OJ_HAS_PAINT) return null;
+  const srcCanvas = $('ojMaskCanvas');
+  const bw = document.createElement('canvas');
+  bw.width = srcCanvas.width;
+  bw.height = srcCanvas.height;
+  const bctx = bw.getContext('2d');
+  bctx.fillStyle = '#000000';
+  bctx.fillRect(0, 0, bw.width, bw.height);
+  const imgData = srcCanvas.getContext('2d').getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+  const outData = bctx.createImageData(bw.width, bw.height);
+  for (let i = 0; i < imgData.data.length; i += 4) {
+    const v = imgData.data[i + 3] > 20 ? 255 : 0;
+    outData.data[i] = v;
+    outData.data[i + 1] = v;
+    outData.data[i + 2] = v;
+    outData.data[i + 3] = 255;
+  }
+  bctx.putImageData(outData, 0, 0);
+  return new Promise(resolve => bw.toBlob(resolve, 'image/png'));
+}
+
+async function appendOjVideoSource(fd) {
+  if (OJ_SRC_MODE === 'studio') {
+    const tid = $('ojSourceVideo').value;
+    if (!tid) throw new Error('Bitte ein Studio-Video auswählen oder ein eigenes Video hochladen');
+    fd.append('target_job_id', tid);
+  } else {
+    if (!OJ_VIDEO_FILE) throw new Error('Bitte zuerst ein Video hochladen');
+    fd.append('target_video', OJ_VIDEO_FILE, OJ_VIDEO_FILE.name);
+  }
+}
+
+async function runOjCheckMask() {
+  const btn = $('btnOjCheckMask');
+  btn.disabled = true;
+  btn.textContent = '⏳ Prüfe Maske…';
+  try {
+    const fd = new FormData();
+    await appendOjVideoSource(fd);
+    const m = $('ojMode').value;
+    const tgt = m === 'object_swap' ? ($('ojTarget').value || 'clothes') : 'person';
+    fd.append('target', tgt);
+    fd.append('margin', $('ojMargin') ? $('ojMargin').value : 'normal');
+    fd.append('edit_mode', $('ojEditMode') ? $('ojEditMode').value : 'change');
+    const maskBlob = await getOjPaintedMaskBlob();
+    if (maskBlob) fd.append('custom_mask', maskBlob, 'painted_mask.png');
+    const res = await api('/api/openjutsu/preview-mask', { method: 'POST', body: fd });
+    if (res.preview_data_url) {
+      $('ojMaskPreviewImg').src = res.preview_data_url;
+      $('ojMaskCoverageLbl').textContent = `${res.mask_coverage_pct}% Maskenfläche (${res.target})`;
+      $('ojMaskPreviewBox').style.display = 'block';
+    }
+  } catch (e) {
+    alert('Maskenprüfung: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Maske & Mannequin prüfen';
+  }
+}
+
+async function runOjDetectPeople() {
+  const btn = $('btnOjDetectPeople');
+  btn.disabled = true;
+  btn.textContent = '⏳ Erkenne Personen…';
+  try {
+    const fd = new FormData();
+    await appendOjVideoSource(fd);
+    fd.append('max_tracks', '4');
+    const res = await api('/api/openjutsu/detect-people', { method: 'POST', body: fd });
+    OJ_DETECTED_TRACKS = res.tracks || [];
+    OJ_SLOT_FILES = {};
+    const list = $('ojTracksList');
+    if (!OJ_DETECTED_TRACKS.length) {
+      list.innerHTML = '<div style="font-size:11.5px;color:var(--warn)">Keine separaten Personen erkannt.</div>';
+      return;
+    }
+    list.replaceChildren(...OJ_DETECTED_TRACKS.map((tr, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:10px;align-items:center;background:rgba(255,255,255,0.03);padding:8px;border-radius:9px;border:1px solid var(--line)';
+      const charOpts = ['<option value="">Unverändert lassen (Original behalten)</option>']
+        .concat(CHARACTERS.map((c, ci) => `<option value="${c.id}" ${idx === 0 && ci === 0 ? 'selected' : ''}>👤 ${esc(c.name)} (Charakterbank)</option>`))
+        .join('');
+      row.innerHTML = `
+        <img src="${tr.crop_data_url}" alt="Track ${tr.track_id}" style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--acc2)">
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px">
+            <b style="color:var(--txt)">${esc(tr.label)}</b>
+            <span class="tag">${tr.coverage_pct}% Screen-Time</span>
+          </div>
+          <select class="ojTrackCharSel" data-idx="${idx}" style="font-size:11.5px;padding:5px 8px">${charOpts}</select>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="text" class="ojTrackRoleInp" data-idx="${idx}" value="${esc(tr.role)}" placeholder="Rolle (optional)" style="font-size:11px;padding:4px 7px;flex:1">
+            <label class="btnSmall" style="margin:0;cursor:pointer;text-transform:none">📷 Eigenes Foto<input type="file" accept="image/*" data-idx="${idx}" class="ojTrackFileInp" hidden></label>
+          </div>
+        </div>
+      `;
+      const fInp = row.querySelector('.ojTrackFileInp');
+      fInp.onchange = ev => {
+        if (ev.target.files && ev.target.files[0]) {
+          OJ_SLOT_FILES[idx] = ev.target.files[0];
+          ev.target.parentElement.textContent = `✓ ${ev.target.files[0].name.slice(0, 12)}`;
+        }
+      };
+      return row;
+    }));
+  } catch (e) {
+    alert('Personenerkennung fehlgeschlagen: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '👥 Personen erkennen';
+  }
 }
 
 // ======================================================================
@@ -918,7 +1214,10 @@ function closeCompareModal() {
 
 async function boot() {
   CFG = await api('/api/config');
-  $('upscale').value = CFG.settings.delivery_upscale || '1080p';
+  const savedUp = CFG.settings.delivery_upscale || '4k_auto';
+  $('upscale').value = savedUp === '4k' ? '4k_auto' : savedUp;
+  if ($('cswapUpscale')) $('cswapUpscale').value = savedUp === '4k' ? '4k_auto' : savedUp;
+  if ($('s_upscaler')) $('s_upscaler').value = CFG.settings.upscaler_model || 'clear_reality_x4';
   $('fps').value = CFG.settings.default_fps || 24;
   $('transition').value = CFG.settings.default_transition || 'cut';
   $('enhance').checked = CFG.settings.enhance_prompt;
@@ -932,6 +1231,7 @@ async function boot() {
 
   document.querySelectorAll('#modeTabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
   $('engine').onchange = refresh;
+  $('upscale').onchange = refresh;
   $('seconds').onchange = onDurationChange;
   $('customSlider').oninput = e => syncCustomDur(e.target.value);
   $('customSeconds').oninput = e => syncCustomDur(e.target.value);
@@ -1081,8 +1381,82 @@ async function boot() {
   $('btnOpenCharLibHeader').onclick = openCharLibrary;
   $('btnManageCharsGen').onclick = openCharLibrary;
   $('btnOpenCharLibSwap').onclick = openCharLibrary;
+  if ($('btnOjOpenCharLib')) $('btnOjOpenCharLib').onclick = openCharLibrary;
+  if ($('btnOpenJutsuHeader')) $('btnOpenJutsuHeader').onclick = () => setMode('openjutsu');
   $('btnCloseCharLib').onclick = closeCharLibrary;
   $('btnModalNewChar').onclick = () => { closeCharLibrary(); setMode('cswap'); clearSwapCharacter(); };
+
+  // OpenJutsu Studio event listeners
+  if ($('ojMode')) $('ojMode').onchange = onOjModeChange;
+  if ($('btnOjSrcStudio')) $('btnOjSrcStudio').onclick = () => setOjSrcMode('studio');
+  if ($('btnOjSrcUpload')) $('btnOjSrcUpload').onclick = () => setOjSrcMode('upload');
+  if ($('ojSourceVideo')) {
+    $('ojSourceVideo').onchange = e => {
+      if (e.target.value && $('ojPreviewVideo')) $('ojPreviewVideo').src = `/media/${e.target.value}/video`;
+    };
+  }
+  if ($('ojVideoDrop')) {
+    $('ojVideoDrop').onclick = () => $('ojVideoFile').click();
+    $('ojVideoFile').onchange = e => {
+      if (e.target.files && e.target.files[0]) {
+        OJ_VIDEO_FILE = e.target.files[0];
+        $('ojVideoName').textContent = `Geladen: ${OJ_VIDEO_FILE.name}`;
+        $('ojPreviewVideo').src = URL.createObjectURL(OJ_VIDEO_FILE);
+      }
+    };
+  }
+  if ($('ojCharSelect')) {
+    $('ojCharSelect').onchange = e => {
+      $('ojActiveCharInfo').style.display = e.target.value ? 'block' : 'none';
+    };
+  }
+  if ($('ojRefDrop')) {
+    $('ojRefDrop').onclick = () => $('ojRefFile').click();
+    $('ojRefFile').onchange = e => {
+      if (e.target.files && e.target.files[0]) {
+        OJ_REF_FILE = e.target.files[0];
+        $('ojRefPreviewImg').src = URL.createObjectURL(OJ_REF_FILE);
+        $('ojRefFileName').textContent = `${OJ_REF_FILE.name} ✓`;
+        $('ojRefPreviewWrap').style.display = 'flex';
+      }
+    };
+    $('btnOjClearRef').onclick = () => {
+      OJ_REF_FILE = null;
+      $('ojRefPreviewWrap').style.display = 'none';
+    };
+  }
+  document.querySelectorAll('.ojTargetChip').forEach(b => {
+    b.onclick = () => {
+      $('ojTarget').value = b.dataset.t;
+      if (b.dataset.t === 'background') $('ojEditMode').value = 'background';
+    };
+  });
+  if ($('ojColorPicker')) {
+    $('ojColorPicker').oninput = e => { $('ojColorHex').value = e.target.value; };
+  }
+  if ($('ojRelightPreset')) $('ojRelightPreset').onchange = renderOjLightLooksGrid;
+  for (const [sid, vid, suf] of [
+    ['ojAzimuth', 'ojAzimuthVal', '°'],
+    ['ojElevation', 'ojElevationVal', '°'],
+    ['ojLightPower', 'ojLightPowerVal', ''],
+    ['ojShadowStrength', 'ojShadowStrengthVal', ''],
+    ['ojBgLight', 'ojBgLightVal', ''],
+    ['ojGloss', 'ojGlossVal', ''],
+    ['ojFaceBlend', 'ojFaceBlendVal', '%'],
+    ['ojDetailContrast', 'ojDetailContrastVal', ''],
+    ['ojExposure', 'ojExposureVal', ''],
+    ['ojContrast', 'ojContrastVal', ''],
+    ['ojSaturation', 'ojSaturationVal', ''],
+    ['ojToneStrength', 'ojToneStrengthVal', ''],
+  ]) {
+    if ($(sid) && $(vid)) {
+      $(sid).oninput = e => { $(vid).textContent = e.target.value + suf; };
+    }
+  }
+  if ($('btnOjCheckMask')) $('btnOjCheckMask').onclick = runOjCheckMask;
+  if ($('btnOjDetectPeople')) $('btnOjDetectPeople').onclick = runOjDetectPeople;
+  initOjMaskCanvas();
+  renderOjLightLooksGrid();
 
   // Character selection dropdowns
   $('genCharSelect').onchange = e => selectGenCharacter(e.target.value);
@@ -1248,6 +1622,85 @@ $('goSwap').onclick = async () => {
   }
 };
 
+if ($('goOpenJutsu')) {
+  $('goOpenJutsu').onclick = async () => {
+    const btn = $('goOpenJutsu');
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> OpenJutsu wird gestartet…';
+    try {
+      const fd = new FormData();
+      await appendOjVideoSource(fd);
+      const ojMode = $('ojMode').value;
+      fd.append('oj_mode', ojMode);
+      fd.append('engine_backend', $('ojEngineBackend').value);
+      fd.append('upscale', $('ojUpscale').value);
+
+      if ($('ojCharSelect').value) fd.append('character_id', $('ojCharSelect').value);
+      if (OJ_REF_FILE) fd.append('reference_image', OJ_REF_FILE, OJ_REF_FILE.name);
+
+      const maskBlob = await getOjPaintedMaskBlob();
+      if (maskBlob) fd.append('custom_mask', maskBlob, 'painted_mask.png');
+
+      if (ojMode === 'advanced_swap') {
+        const assigns = [];
+        const charSels = document.querySelectorAll('.ojTrackCharSel');
+        const roleInps = document.querySelectorAll('.ojTrackRoleInp');
+        if (charSels.length) {
+          charSels.forEach((sel, idx) => {
+            const tr = OJ_DETECTED_TRACKS[idx] || { track_id: idx + 1, first_frame: 0 };
+            const cid = sel.value;
+            const customFile = OJ_SLOT_FILES[idx];
+            if (cid || customFile) {
+              assigns.push({
+                track_id: tr.track_id,
+                first_frame: tr.first_frame || 0,
+                role: roleInps[idx] ? roleInps[idx].value : `Person #${idx + 1}`,
+                character_id: cid || '',
+              });
+              if (customFile) fd.append(`slot_ref_${assigns.length - 1}`, customFile, customFile.name);
+            }
+          });
+        }
+        fd.append('assignments', JSON.stringify(assigns));
+      }
+
+      fd.append('edit_mode', $('ojEditMode').value);
+      fd.append('target', $('ojTarget').value || 'clothes');
+      fd.append('change_to', $('ojChangeTo').value || '');
+      fd.append('margin', $('ojMargin').value || 'normal');
+      if ($('ojColorHex').value.trim()) fd.append('color_hex', $('ojColorHex').value.trim());
+
+      fd.append('relight_preset', $('ojRelightPreset').value);
+      fd.append('light_azimuth', $('ojAzimuth').value);
+      fd.append('light_elevation', $('ojElevation').value);
+      fd.append('light_power', $('ojLightPower').value);
+      fd.append('shadow_strength', $('ojShadowStrength').value);
+      fd.append('background_light', $('ojBgLight').value);
+      fd.append('gloss', $('ojGloss').value);
+
+      fd.append('face_style', $('ojFaceStyle').value);
+      fd.append('face_blend', $('ojFaceBlend').value);
+
+      fd.append('apply_post_processing', ($('ojApplyPost').checked || ojMode === 'post_processing') ? '1' : '0');
+      fd.append('tone_mode', $('ojToneMode').value);
+      fd.append('detail_contrast', $('ojDetailContrast').value);
+      fd.append('exposure', $('ojExposure').value);
+      fd.append('contrast', $('ojContrast').value);
+      fd.append('saturation', $('ojSaturation').value);
+      fd.append('tone_strength', $('ojToneStrength').value);
+      fd.append('temporal_stabilize', $('ojTempStab').checked ? '1' : '0');
+
+      await api('/api/openjutsu/run', { method: 'POST', body: fd });
+      await poll();
+    } catch (e) {
+      alert('OpenJutsu Fehler: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>🥷</span> OpenJutsu 4K Video generieren';
+    }
+  };
+}
+
 $('saveS').onclick = async () => {
   const eng = $('engine').value;
   const dur = $('seconds').value === 'custom' ? +$('customSeconds').value : +$('seconds').value;
@@ -1258,6 +1711,7 @@ $('saveS').onclick = async () => {
     keep_awake: $('s_awake').checked,
     ltx_image_strength: +$('s_istr').value,
     delivery_upscale: $('upscale').value,
+    upscaler_model: $('s_upscaler') ? $('s_upscaler').value : 'clear_reality_x4',
     enhance_prompt: $('enhance').checked,
     enhancer_model: $('s_emodel').value,
     enhancer_url: $('s_eurl').value,
@@ -1330,8 +1784,13 @@ function filterAndRenderJobs() {
     SEEN.set(j.id, key);
 
     const phase = esc(j.phase), step = j.step ? ` · ${esc(j.step)}` : '', m = j.meta || {};
-    const eta = j.eta_seconds ? ` · Restzeit: ca. ${fmt(j.eta_seconds)}` : '';
+    const eta = j.eta_seconds != null ? ` · Restzeit: ca. ${fmt(j.eta_seconds)}` : '';
     const pct = Math.round((j.progress || 0) * 100);
+    const tel = j.telemetry || LAST_STATUS || {};
+    const gpuLive = tel.gpu != null ? `${tel.gpu}%` : '–';
+    const ramLive = tel.ram_used_gb != null
+      ? `${tel.ram_used_gb} / ${tel.ram_total_gb || 64} GB (${tel.mem_free_pct ?? '–'}% frei)`
+      : (tel.mem_free_pct != null ? `${tel.mem_free_pct}% frei` : '–');
 
     let mediaHTML = '';
     if (j.status === 'done') {
@@ -1359,14 +1818,28 @@ function filterAndRenderJobs() {
       mediaHTML = `
         <div class="videoContainer">
           <div class="ph">
-            <span>${j.status === 'error' ? '❌ Fehler' : phase}${step}${eta}</span>
-            ${ACTIVE.has(j.status) ? `<div class="bar" role="progressbar" aria-label="Renderfortschritt" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><span>${pct}% · ${fmt(elapsed)}</span>` : ''}
+            <span style="font-weight:600;color:var(--txt);text-align:center">${j.status === 'error' ? '❌ Fehler' : phase}${step}</span>
+            ${ACTIVE.has(j.status) ? `
+              <div class="bar" role="progressbar" aria-label="Renderfortschritt" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:11.5px;color:var(--mut)">
+                <span>Fortschritt: <b style="color:var(--txt)">${pct}%</b> (${fmt(elapsed)})</span>
+                <span>Restzeit: <b style="color:var(--acc2)">${j.eta_seconds != null ? 'ca. ' + fmt(j.eta_seconds) : 'wird berechnet…'}</b></span>
+              </div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:11px;background:rgba(255,255,255,0.04);padding:4px 10px;border-radius:8px;border:1px solid var(--line)">
+                <span>GPU-Auslastung: <b style="color:var(--ok)">${esc(gpuLive)}</b></span>
+                <span>RAM-Verbrauch: <b style="color:var(--txt)">${esc(ramLive)}</b></span>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
     }
 
-    const engLabel = j.type === 'character_swap' ? `Character Swap (${j.model || 'CoreML'})` : (CFG.engines[j.engine]?.label || j.engine);
+    const engLabel = j.type === 'openjutsu'
+      ? `OpenJutsu (${j.oj_mode || 'Studio'})`
+      : j.type === 'character_swap'
+        ? `Character Swap (${j.model || 'CoreML'})`
+        : (CFG.engines[j.engine]?.label || j.engine);
     const tags = [['Status', j.status], [null, engLabel], [null, j.preset], [null, `Seed ${j.seed}`]];
     if (j.character_name) tags.push(['Charakter', j.character_name]);
     if (j.reference_mode) tags.push(['Modus', j.reference_mode]);
@@ -1377,8 +1850,12 @@ function filterAndRenderJobs() {
     if (m.width) tags.push([null, `${m.width}×${m.height} generiert`]);
     const stream = j.probe?.streams?.find(s => s.codec_type === 'video');
     if (stream) tags.push([null, `${stream.width}×${stream.height} Export`]);
+    if (j.upscale_metrics?.model) tags.push(['KI-Upscaler', `${j.upscale_metrics.model} (Metal MPS)`]);
+    if (j.quality_report?.verified) tags.push([null, '4K Qualitätsprüfung ✓']);
+    if (j.generation_duration_s) tags.push([null, `Generierung: ${fmt(j.generation_duration_s)}`]);
+    if (j.upscale_duration_s) tags.push([null, `4K-Upscaling: ${fmt(j.upscale_duration_s)}`]);
     if (j.probe?.format?.duration) tags.push([null, `${Number(j.probe.format.duration).toFixed(3)} s tatsächlich`]);
-    if (j.duration_s) tags.push([null, `Renderdauer: ${fmt(j.duration_s)}`]);
+    if (j.duration_s) tags.push([null, `Gesamtdauer: ${fmt(j.duration_s)}`]);
 
     const tagHTML = tags.map(([label, value]) => `<span class="tag ${j.status === 'done' ? 'done' : j.status === 'paused' ? 'error' : j.status === 'running' ? 'running' : ''}">${esc(label ? `${label}: ${value}` : value)}</span>`).join('');
 
@@ -1405,9 +1882,9 @@ function filterAndRenderJobs() {
         ${j.error ? `<div class="err">${esc(j.error)}</div>` : ''}
         ${j.status === 'done' ? `<small class="${j.visual_review?.verdict === 'rejected' ? 'err' : ''}">Ergebnis · ${esc(j.visual_review?.verdict === 'rejected' ? 'Visuell abgelehnt' : j.visual_review?.verdict === 'limited' ? 'Mit Einschränkungen geprüft' : 'Geprüft &amp; verifiziert')}</small>${j.visual_review?.reason ? `<small>${esc(j.visual_review.reason)}</small>` : ''}` : ''}
         <div class="acts">
-          ${j.status === 'done' ? '<button data-a="reveal">📂 Im Finder</button><button data-a="native">Nativ</button><button data-a="cswap-load" style="color:var(--acc2);font-weight:600">🧬 In Swap laden</button>' : ''}
+          ${j.status === 'done' ? '<button data-a="reveal">📂 Im Finder</button><button data-a="native">Nativ</button><button data-a="oj-load" style="color:#fbbf24;font-weight:600">🥷 In OpenJutsu</button><button data-a="cswap-load" style="color:var(--acc2);font-weight:600">🧬 In Swap</button>' : ''}
           ${j.status === 'running' ? '<button data-a="pause">Pausieren</button>' : ''}
-          ${j.status === 'paused' ? '<button data-a="resume">Fortsetzen</button>' : ''}
+          ${(j.status === 'paused' || j.status === 'error' || j.status === 'interrupted') ? '<button data-a="resume" style="color:var(--ok);font-weight:600">🔄 Fortsetzen</button>' : ''}
           ${ACTIVE.has(j.status) ? '<button data-a="cancel">Abbrechen</button>' : ''}
           <button data-a="reuse">📋 Prompt/Seed</button>
           ${!ACTIVE.has(j.status) ? '<button data-a="del">Entfernen</button>' : ''}
@@ -1524,6 +2001,13 @@ function filterAndRenderJobs() {
             await loadStudioVideos();
             $('cswapSourceVideo').value = j.id;
           }
+          if (a === 'oj-load') {
+            setMode('openjutsu');
+            setOjSrcMode('studio');
+            await loadStudioVideos();
+            $('ojSourceVideo').value = j.id;
+            $('ojPreviewVideo').src = `/media/${j.id}/video`;
+          }
           if (a === 'pause') await api(`/api/jobs/${j.id}/pause`, { method: 'POST' });
           if (a === 'resume') await api(`/api/jobs/${j.id}/resume`, { method: 'POST' });
           if (a === 'cancel') await api(`/api/jobs/${j.id}/cancel`, { method: 'POST' });
@@ -1554,6 +2038,7 @@ function filterAndRenderJobs() {
 async function status() {
   try {
     const s = await api('/api/status');
+    LAST_STATUS = s;
     const isBusy = !!s.current;
     $('cdot').classList.toggle('on', s.comfy && !isBusy);
     $('cdot').classList.toggle('rendering', isBusy);
@@ -1568,7 +2053,8 @@ async function status() {
     }
 
     const memVal = s.mem_free_pct != null ? s.mem_free_pct : 0;
-    $('mem').textContent = s.mem_free_pct == null ? '–' : `${s.mem_free_pct}%`;
+    const usedGb = s.ram_used_gb != null ? `${s.ram_used_gb}/${s.ram_total_gb || 64}GB` : `${100 - memVal}%`;
+    $('mem').textContent = s.mem_free_pct == null ? '–' : `${usedGb} (${memVal}% frei)`;
     $('mem').title = s.swap || 'Unified Memory';
     const memGauge = $('memGauge');
     if (memGauge) {

@@ -9,3 +9,9 @@ build/
 *.download.log
 .caches/
 .jobs/
+
+# models & os noise
+*.gguf
+*.safetensors
+*.ckpt
+.DS_Store

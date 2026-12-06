@@ -20,10 +20,11 @@ from typing import Any
 from PIL import Image
 
 import hardware as HW
+import upscaler as UP
 import workflows as W
 
 SUPPORT = Path.home() / "Library/Application Support/OryviaVideoStudio"
-COMFY_DIR = Path("/Users/oryvia/Documents/comfy/ComfyUI")
+COMFY_DIR = Path("/Users/oryvia/ComfyUI")
 COMFY = os.environ.get("COMFY_HOST", "http://127.0.0.1:8188")
 
 FACEFUSION_DIR = Path("/Users/oryvia/facefusion")
@@ -79,23 +80,25 @@ async def run_coreml_character_swap(
 
     total_frames = get_video_frame_count(target_video)
     quality = job.get("quality", "max")
-    swap_strength = float(job.get("face_strength", job.get("swap_strength", 1.0)))
+    swap_strength = float(job.get("face_strength", job.get("swap_strength", 0.75)))
     face_selector = job.get("face_selector", "large-small")
     preserve_expression = job.get("preserve_expression", True)
-    expression_factor = int(job.get("expression_factor", 85))
+    expression_factor = int(job.get("expression_factor", 95))
     use_occlusion = job.get("use_occlusion", True)
     if job.get("identity_lock"):
         preserve_expression = True
         use_occlusion = True
     
-    # Configure processors based on quality and natural skin settings
+    # Pure Photorealistic Master Pipeline: face_swapper alone at weight 0.75
+    # preserves natural eyelid blinks, eye catchlights, lip vermilion, and real dental translucency
+    # without expression_restorer distortion or face_enhancer beauty-filter smoothing.
     processors = ["face_swapper"]
-    if preserve_expression:
+    if job.get("use_expression_restorer"):
         processors.append("expression_restorer")
-    if quality in ("high", "max"):
+    if job.get("use_enhancer"):
         processors.append("face_enhancer")
 
-    # Select swapper model
+    # Select swapper model: hyperswap_1c_256 with 1024x1024 boost for master quality
     swapper_model = "uniface_256" if quality == "draft" else "hyperswap_1c_256"
 
     cmd = [
@@ -108,29 +111,36 @@ async def run_coreml_character_swap(
         "--execution-thread-count", "16",
         "--processors", *processors,
         "--face-swapper-model", swapper_model,
+        "--face-swapper-pixel-boost", "1024x1024",
         "--face-swapper-weight", format_swapper_weight(swap_strength),
         "--face-selector-mode", "one" if face_selector in ("one", "large-small") else "many",
         "--face-selector-order", "large-small" if face_selector == "large-small" else "left-right",
+        "--face-detector-model", "many",
+        "--face-landmarker-model", "many",
+        "--face-detector-score", "0.60",
         "--output-video-encoder", "libx264",
         "--output-video-quality", "95" if quality == "max" else "85",
     ]
 
-    if preserve_expression:
+    if "expression_restorer" in processors:
         cmd.extend([
             "--expression-restorer-model", "live_portrait",
-            "--expression-restorer-factor", str(expression_factor)
+            "--expression-restorer-factor", str(expression_factor),
+            "--expression-restorer-areas", "upper-face", "lower-face"
         ])
 
-    if quality in ("high", "max"):
+    if "face_enhancer" in processors:
         cmd.extend([
             "--face-enhancer-model", "restoreformer_plus_plus",
-            "--face-enhancer-blend", "25"  # Subtle blend keeps real pores, avoids wax look
+            "--face-enhancer-blend", "20"
         ])
 
     if use_occlusion:
         cmd.extend([
             "--face-mask-types", "box", "occlusion",
-            "--face-occluder-model", "many"  # XSeg models 1-3
+            "--face-occluder-model", "many",  # XSeg models 1-3
+            "--face-mask-blur", "0.10",
+            "--face-mask-padding", "0", "5", "0", "5"
         ])
 
     job["phase"] = "CoreML Neural Engine initialisiert"
@@ -231,6 +241,13 @@ async def run_h3_lora_character_swap(
     aspect = job.get("aspect", "16:9")
     seed = int(job.get("seed", 42))
     seconds = float(job.get("seconds", 5.0))
+    try:
+        t_info = ffprobe(target_video)
+        dur = float(t_info.get("format", {}).get("duration", 0))
+        if dur > 0 and (not job.get("seconds") or job.get("seconds") == 5.0):
+            seconds = dur
+    except Exception:
+        pass
     prompt = job.get("prompt", (
         "Replace the selected person in <Video 1> with the character in <Picture 1>. "
         "Keep the reference character's face, hair, and clothing. Follow the source "
@@ -279,6 +296,7 @@ async def run_h3_lora_character_swap(
         prefix=f"OVS/h3swap_{jid[:6]}",
         swap_strength=swap_strength
     )
+    wf = await HW.sanitize_workflow_for_comfy(session, wf)
     job["meta"] = meta
     job["_wf"] = wf
 
@@ -346,7 +364,10 @@ async def run_character_swap_job(
             job, source_image, target_video, raw_swap_path, persist_fn
         )
     elif model_engine.startswith("h3"):
-        job["preset"] = "v1_master" if model_engine == "h3_v1" else "v15_master"
+        if model_engine == "h3_v1":
+            job["preset"] = "v1_master"
+        else:
+            job["preset"] = "v15_turbo" if job.get("quality") == "draft" else "v15_master"
         await HW.ensure_comfy(session)
         await HW.wait_idle(session, job)
         final_raw = await run_h3_lora_character_swap(
@@ -356,36 +377,58 @@ async def run_character_swap_job(
     else:
         raise RuntimeError(f"Unbekanntes Character Swap Modell: {model_engine}")
 
-    # Optional Lanczos upscale to 1080p / 4K
+    # Optional AI Upscale / Lanczos Mastering to 720p / 1080p / 4K
     job["phase"] = "Finalisierung & MP4-Verifikation"
     persist_fn()
 
-    delivery_upscale = job.get("upscale", "1080p")
+    delivery_upscale = job.get("upscale", "4k_auto")
+    norm_up = UP.normalize_quality_mode(delivery_upscale)
     final_output = outdir / f"{base_name}.mp4"
 
-    if delivery_upscale in ("1080p", "4k"):
-        long_target = 1920 if delivery_upscale == "1080p" else 3840
-        short_target = 1080 if delivery_upscale == "1080p" else 2160
+    if norm_up in ("4k_auto", "4k_native"):
+        await HW.free_comfy_memory(session)
+        try:
+            await UP.run_ai_upscale_pipeline(
+                final_raw, final_output, job, persist_fn=persist_fn,
+                base_progress=0.80, progress_span=0.18,
+            )
+        except Exception as up_exc:
+            job.setdefault("log", []).append(f"AI-Upscaler Fallback auf Lanczos: {up_exc}")
+            norm_up = "4k_lanczos"
+
+    if norm_up in ("720p", "1080p", "4k_lanczos"):
+        q_key = "4k_auto" if norm_up == "4k_lanczos" else norm_up
         info = ffprobe(final_raw)
         v = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"), {})
         w, h = v.get("width", 1280), v.get("height", 720)
-        ar = (w / h) if h else 16/9
-        factor = min(long_target / max(ar, 1), short_target / min(ar, 1))
-        ow, oh = round(ar * factor / 2) * 2, round(factor / 2) * 2
+        ow, oh = UP.target_dimensions_for_quality(q_key, "image", w, h)
 
         vf = (f"scale={ow}:{oh}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,"
-              f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2,setsar=1")
+              f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2,setsar=1,"
+              f"unsharp=3:3:0.25:3:3:0.0,noise=alls=1.2:allf=t+u")
+        crf_val = "19" if "4k" in norm_up else "18"
         cmd_up = [
             "ffmpeg", "-y", "-loglevel", "error", "-i", str(final_raw),
-            "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "14",
+            "-vf", vf, "-c:v", "libx264", "-preset", "fast", "-crf", crf_val,
             "-profile:v", "high", "-pix_fmt", "yuv420p",
             "-c:a", "copy", "-movflags", "+faststart", str(final_output)
         ]
         r_up = subprocess.run(cmd_up, capture_output=True, text=True, timeout=1800)
         if r_up.returncode != 0:
             shutil.copy2(final_raw, final_output)
-    else:
+    elif norm_up == "none":
         shutil.copy2(final_raw, final_output)
+
+    if final_output.is_file() and final_output.stat().st_size > 48 * 1024 * 1024:
+        # Re-compress if exceeding 48MB to guarantee instant Telegram/mobile delivery
+        tmp_comp = outdir / f"{base_name}_safe.mp4"
+        r_safe = subprocess.run([
+            "ffmpeg", "-y", "-loglevel", "error", "-i", str(final_output),
+            "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-pix_fmt", "yuv420p",
+            "-c:a", "copy", "-movflags", "+faststart", str(tmp_comp)
+        ], timeout=600)
+        if r_safe.returncode == 0 and tmp_comp.is_file() and tmp_comp.stat().st_size < final_output.stat().st_size:
+            tmp_comp.replace(final_output)
 
     # Thumbnail creation
     thumb = outdir / ".thumbs" / f"{base_name}.jpg"

@@ -15,7 +15,9 @@ import math
 import random
 from pathlib import Path
 
-LTX_TEMPLATE = Path("/Users/oryvia/Documents/comfy/workflows/api/08_LTX_2_5_Video_T2V.json")
+LTX_LOCAL_TEMPLATE = Path(__file__).resolve().parent.parent / "workflows/08_LTX_2_5_Video_T2V.json"
+LTX_DOCS_TEMPLATE = Path("/Users/oryvia/Documents/comfy/workflows/api/08_LTX_2_5_Video_T2V.json")
+LTX_TEMPLATE = LTX_LOCAL_TEMPLATE if LTX_LOCAL_TEMPLATE.is_file() else LTX_DOCS_TEMPLATE
 
 # ---------------------------------------------------------------- models
 LTX_UNET = "ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors"
@@ -100,9 +102,13 @@ def h3_dims(aspect: str, image_size=None) -> tuple[int, int]:
 # ====================================================================== LTX-2.5
 def build_ltx(prompt: str, *, seconds: int, preset: str, aspect: str, seed: int,
               image_name: str | None = None, image_size=None, image_strength: float = 0.9,
-              prefix: str = "OVS/ltx") -> tuple[dict, dict]:
+              prefix: str = "OVS/ltx", quality_mode: str | None = None) -> tuple[dict, dict]:
     p = json.loads(LTX_TEMPLATE.read_text())["data"]["prompt"]
     mp = LTX_PRESETS[preset]["mp"]
+    if quality_mode == "720p" and mp > 0.92:
+        mp = 0.92
+    elif quality_mode == "4k_native" and seconds <= 6:
+        mp = max(mp, 2.07)
     # final dims must be divisible by 64 (base pass = half size, latent stride 32)
     w, h = dims_for(aspect, mp, 64, image_size)
     p["405:372"]["inputs"]["value"] = w
@@ -142,7 +148,7 @@ def build_ltx(prompt: str, *, seconds: int, preset: str, aspect: str, seed: int,
 
 
 # ====================================================================== MiniMax H3
-def _h3_common(wf: dict, model_name: str, preset: str, lora_override: str | None = None) -> str:
+def _h3_common(wf: dict, model_name: str, preset: str, lora_override: str | None = None, use_h3_opt: bool = True) -> str:
     cfg = H3_PRESETS[preset]
     wf["unet"] = {"class_type": "UNETLoader", "inputs": {"unet_name": model_name, "weight_dtype": "default"}}
     last = "unet"
@@ -155,6 +161,22 @@ def _h3_common(wf: dict, model_name: str, preset: str, lora_override: str | None
             last = "shift"
     wf["attn"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": [last, 0], "attention": "pytorch attention"}}
     last = "attn"
+    if use_h3_opt:
+        wf["mem_opt"] = {
+            "class_type": "H3MemoryOptimization",
+            "inputs": {
+                "model": [last, 0],
+                "fused_qkv": "auto",
+                "mlp_memory": "auto",
+                "chunk_rows": 4096,
+                "preserve_precision": True,
+                "precision_mode": "Auto",
+                "qkv_streaming_mode": "Auto",
+                "embedding_memory_mode": "Auto",
+                "kitchen_v_memory_mode": "Standard",
+            },
+        }
+        last = "mem_opt"
     wf["clip"] = {"class_type": "CLIPLoader", "inputs": {"clip_name": H3_TE, "type": "minimax", "device": "default"}}
     wf["vae"] = {"class_type": "VAELoader", "inputs": {"vae_name": H3_VAE}}
     wf["avae"] = {"class_type": "VAELoader", "inputs": {"vae_name": H3_AVAE}}
@@ -223,7 +245,7 @@ def build_h3_ref(prompt: str, *, seconds: float, preset: str, aspect: str, seed:
 
 
 def h3_charswap_installed() -> bool:
-    base = Path("/Users/oryvia/Documents/comfy/ComfyUI/models/loras/MiniMaxH3")
+    base = Path("/Users/oryvia/ComfyUI/models/loras/MiniMaxH3")
     return (base / H3_CHARSWAP_V15_LORA).is_file()
 
 
@@ -246,6 +268,21 @@ def build_h3_charswap(prompt: str, *, seconds: float, preset: str, aspect: str, 
     last = "lora_swap"
     wf["attn"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": [last, 0], "attention": "pytorch attention"}}
     last = "attn"
+    wf["mem_opt"] = {
+        "class_type": "H3MemoryOptimization",
+        "inputs": {
+            "model": [last, 0],
+            "fused_qkv": "auto",
+            "mlp_memory": "auto",
+            "chunk_rows": 4096,
+            "preserve_precision": True,
+            "precision_mode": "Auto",
+            "qkv_streaming_mode": "Auto",
+            "embedding_memory_mode": "Auto",
+            "kitchen_v_memory_mode": "Standard",
+        },
+    }
+    last = "mem_opt"
     wf["clip"] = {"class_type": "CLIPLoader", "inputs": {"clip_name": H3_TE, "type": "minimax", "device": "default"}}
     wf["vae"] = {"class_type": "VAELoader", "inputs": {"vae_name": H3_VAE}}
     wf["avae"] = {"class_type": "VAELoader", "inputs": {"vae_name": H3_AVAE}}
@@ -295,7 +332,7 @@ def wan14_installed() -> bool:
         return False
     try:
         m = json.loads(manifest.read_text())
-        base = Path.home() / "Documents/comfy/ComfyUI/models/unet"
+        base = Path.home() / "ComfyUI/models/unet"
         return (m["status"] == "complete" and len(m["files"]) == 4 and
                 all(f["verified"] and (base / f["name"]).is_file() and
                     (base / f["name"]).stat().st_size == f["size"] for f in m["files"]))

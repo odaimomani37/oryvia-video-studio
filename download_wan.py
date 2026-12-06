@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-OUT = Path.home() / "Documents/comfy/ComfyUI/models/unet"
+OUT = Path.home() / "ComfyUI/models/unet"
 MANIFEST = ROOT / "wan-download.json"
 previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
 manifest = {"status": "running", "started": previous.get("started", time.time()), "files": []}

@@ -25,10 +25,11 @@ from PIL import Image
 import hardware as HW
 import policy as P
 import storyboard as SB
+import upscaler as UP
 import workflows as W
 
 SUPPORT = Path.home() / "Library/Application Support/OryviaVideoStudio"
-COMFY_DIR = Path("/Users/oryvia/Documents/comfy/ComfyUI")
+COMFY_DIR = Path("/Users/oryvia/ComfyUI")
 COMFY = os.environ.get("COMFY_HOST", "http://127.0.0.1:8188")
 
 
@@ -189,37 +190,28 @@ def assemble_scenes(
         if r.returncode != 0:
             raise RuntimeError(f"FFmpeg Concat fehlgeschlagen: {r.stderr[-300:]}")
             
-    # Apply optional delivery upscale (1080p / 4K Lanczos)
-    if delivery_upscale in ("1080p", "4k"):
-        long_target = 1920 if delivery_upscale == "1080p" else 3840
-        short_target = 1080 if delivery_upscale == "1080p" else 2160
+    # Apply optional delivery upscale (720p / 1080p / 4K Lanczos for direct synchronous calls)
+    norm_up = UP.normalize_quality_mode(delivery_upscale)
+    if norm_up in ("720p", "1080p", "4k_auto", "4k_native"):
         info = ffprobe(final_output)
         v = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"), {})
         w, h = v.get("width", 1280), v.get("height", 720)
-        
-        if aspect == "image":
-            ar = w / h if h else 16/9
-        else:
-            aa, bb = map(float, aspect.split(":"))
-            ar = aa / bb
-            
-        factor = min(long_target / max(ar, 1), short_target / min(ar, 1))
-        ow, oh = round(ar * factor / 2) * 2, round(factor / 2) * 2
-        
+        ow, oh = UP.target_dimensions_for_quality(norm_up, aspect, w, h)
+
         if ow != w or oh != h:
             up_path = final_output.with_name(f"{final_output.stem}_{delivery_upscale}.mp4")
             vf = (f"scale={ow}:{oh}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,"
                   f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2,setsar=1")
             cmd_up = [
                 "ffmpeg", "-y", "-loglevel", "error", "-i", str(final_output),
-                "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "14",
+                "-vf", vf, "-c:v", "libx264", "-preset", "fast", "-crf", "14",
                 "-profile:v", "high", "-pix_fmt", "yuv420p",
                 "-c:a", "copy", "-movflags", "+faststart", str(up_path)
             ]
             r_up = subprocess.run(cmd_up, capture_output=True, text=True, timeout=1800)
             if r_up.returncode == 0 and up_path.exists():
                 return up_path
-                
+
     return final_output
 
 
@@ -355,18 +347,22 @@ async def run_multi_scene_pipeline(
                 prefix=prefix
             )
         elif engine == "h3ref":
-            ref_imgs = [cond_image_name] if cond_image_name else []
-            if initial_uploaded_name and initial_uploaded_name not in ref_imgs:
+            ref_imgs = []
+            if initial_uploaded_name:
                 ref_imgs.append(initial_uploaded_name)
+            if cond_image_name and cond_image_name not in ref_imgs:
+                ref_imgs.append(cond_image_name)
             wf, meta = W.build_h3_ref(
                 scene_prompt, seconds=scene_dur, preset=preset, aspect=aspect,
                 seed=scene_seed, ref_images=ref_imgs, image_size=cond_image_size,
                 prefix=prefix
             )
         elif engine == "h3charswap":
-            ref_imgs = [cond_image_name] if cond_image_name else []
-            if initial_uploaded_name and initial_uploaded_name not in ref_imgs:
+            ref_imgs = []
+            if initial_uploaded_name:
                 ref_imgs.append(initial_uploaded_name)
+            if cond_image_name and cond_image_name not in ref_imgs:
+                ref_imgs.append(cond_image_name)
             wf, meta = W.build_h3_charswap(
                 scene_prompt, seconds=scene_dur, preset=preset, aspect=aspect,
                 seed=scene_seed, ref_images=ref_imgs, image_size=cond_image_size,
@@ -385,6 +381,7 @@ async def run_multi_scene_pipeline(
                 raise asyncio.CancelledError()
                 
             try:
+                wf = await HW.sanitize_workflow_for_comfy(session, wf)
                 job["phase"] = f"Szene {scene_idx} von {total_scenes} ({round((scene_idx-1)/total_scenes*100)}%) · Rendering"
                 job["_wf"] = wf
                 persist_fn()
@@ -435,12 +432,15 @@ async def run_multi_scene_pipeline(
         sc["last_frame_path"] = str(last_frame_path)
         completed_clips.append(sc_norm)
         
-        job["progress"] = round(scene_idx / total_scenes, 3)
+        job["progress"] = round((scene_idx / total_scenes) * 0.80, 3)
+        job["telemetry"] = HW.telemetry()
         storyboard_file.write_text(json.dumps(storyboard, indent=2, ensure_ascii=False))
         persist_fn()
 
-    # 3. Assemble all scenes into final video
-    job["phase"] = f"Alle {total_scenes} Szenen generiert · Finales Zusammensetzen & Export"
+    # 3. Assemble all scenes into stitched base master video
+    job["phase"] = f"[1/4] Alle {total_scenes} Szenen generiert · Szenen-Stitching (1080p/HD Basis)"
+    job["progress"] = 0.80
+    job["telemetry"] = HW.telemetry()
     persist_fn()
     
     outdir = Path(job.get("settings", {}).get("output_dir", SUPPORT / "exports")).expanduser()
@@ -449,11 +449,32 @@ async def run_multi_scene_pipeline(
     base_name = f"{stamp}_{engine}_{jid[:6]}_{int(total_seconds)}s"
     master_path = outdir / f"{base_name}_master.mp4"
     
-    upscale_target = job.get("upscale") or job.get("settings", {}).get("delivery_upscale", "1080p")
-    final_video = assemble_scenes(
+    upscale_target = job.get("upscale") or job.get("settings", {}).get("delivery_upscale", "4k_auto")
+    norm_target = UP.normalize_quality_mode(upscale_target)
+
+    # First stitch scenes without upscaling so we have a clean stitched native/1080p master
+    stitched_master = await asyncio.to_thread(
+        assemble_scenes,
         completed_clips, master_path, total_seconds,
-        fps=fps, transition=transition, delivery_upscale=upscale_target, aspect=aspect
+        fps=fps, transition=transition, delivery_upscale="none", aspect=aspect
     )
+
+    # Free ComfyUI GPU memory before launching Apple Metal 4K AI Upscaler
+    if norm_target in ("4k_auto", "4k_native"):
+        await HW.free_comfy_memory(session)
+        out_4k = outdir / f"{base_name}_4k.mp4"
+        final_video = await UP.run_ai_upscale_pipeline(
+            stitched_master, out_4k, job, persist_fn=persist_fn,
+            base_progress=0.81, progress_span=0.17,
+        )
+    elif norm_target in ("720p", "1080p"):
+        out_hd = outdir / f"{base_name}_{norm_target}.mp4"
+        final_video = await UP.run_ai_upscale_pipeline(
+            stitched_master, out_hd, job, persist_fn=persist_fn,
+            base_progress=0.81, progress_span=0.17,
+        )
+    else:
+        final_video = stitched_master
     
     # 4. Create Thumbnail
     thumb = outdir / ".thumbs" / f"{base_name}.jpg"

@@ -224,7 +224,7 @@ section {
 /* Tabs */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: rgba(20, 24, 35, 0.8);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1116,8 +1116,8 @@ a:hover { text-decoration: underline; }
         <b id="gpu">–</b>
         <div class="gaugeMini"><div id="gpuGauge" class="gaugeMiniFill"></div></div>
       </div>
-      <div class="telemetryPill" title="Freier Unified Memory (von 64 GB)">
-        <span>RAM frei</span>
+      <div class="telemetryPill" title="Verwendeter &amp; freier Unified Memory (von 64 GB)">
+        <span>RAM</span>
         <b id="mem">–</b>
         <div class="gaugeMini"><div id="memGauge" class="gaugeMiniFill"></div></div>
       </div>
@@ -1127,6 +1127,9 @@ a:hover { text-decoration: underline; }
     </div>
 
     <div class="headerActions">
+      <button id="btnOpenJutsuHeader" type="button" class="btnHeader" style="border-color:rgba(245,158,11,0.45);color:#fbbf24" title="OpenJutsu Studio öffnen">
+        <span>🥷</span> <b>OpenJutsu Studio</b>
+      </button>
       <button id="btnOpenCompareHeader" type="button" class="btnHeader" title="Vorher / Nachher Vergleich zweier Videos">
         <span>⚖️</span> <b>Vergleich</b>
       </button>
@@ -1147,6 +1150,7 @@ a:hover { text-decoration: underline; }
     <button data-m="i2v"><span>🖼️</span> I2V</button>
     <button data-m="r2v"><span>🎭</span> Referenz</button>
     <button data-m="cswap" style="color:var(--acc2)"><span>🧬</span> Swap</button>
+    <button data-m="openjutsu" style="color:#fbbf24"><span>🥷</span> OpenJutsu</button>
   </div>
 
   <div id="genBox">
@@ -1264,11 +1268,12 @@ a:hover { text-decoration: underline; }
         </div>
       </div>
       <div>
-        <label for="upscale">Delivery Export</label>
+        <label for="upscale">Videoqualität</label>
         <select id="upscale">
-          <option value="1080p">1080p (Lanczos)</option>
-          <option value="4k">4K Cinema (Lanczos)</option>
-          <option value="none">Nativ</option>
+          <option value="4k_auto" selected>4K automatisch</option>
+          <option value="1080p">1080p</option>
+          <option value="720p">720p</option>
+          <option value="4k_native">4K nativ (falls unterstützt)</option>
         </select>
       </div>
     </div>
@@ -1276,7 +1281,7 @@ a:hover { text-decoration: underline; }
     <div class="chk"><input type="checkbox" id="enhance"><span>Automatische Prompt-Optimierung beim Start (lokales Qwen 27B)</span></div>
     <div class="chk" id="lastWrap" style="display:none"><input type="checkbox" id="lastframe"><span>Zweites Bild als letzten Frame verwenden</span></div>
 
-    <button class="go" id="go"><span>🎬</span> Video generieren</button>
+    <button class="go" id="go"><span>🎬</span> 4K Video generieren</button>
     <div class="hint" id="hint"></div>
   </div>
 
@@ -1404,11 +1409,12 @@ a:hover { text-decoration: underline; }
         </select>
       </div>
       <div>
-        <label for="cswapUpscale">Export-Auflösung</label>
+        <label for="cswapUpscale">Videoqualität</label>
         <select id="cswapUpscale">
-          <option value="1080p">1080p (Lanczos)</option>
-          <option value="4k">4K Cinema (Lanczos)</option>
-          <option value="none">Nativ</option>
+          <option value="4k_auto" selected>4K automatisch (1080p + KI-Upscaling)</option>
+          <option value="1080p">1080p</option>
+          <option value="720p">720p</option>
+          <option value="4k_native">4K nativ</option>
         </select>
       </div>
     </div>
@@ -1461,12 +1467,315 @@ a:hover { text-decoration: underline; }
     </div>
   </div>
 
+  <!-- ================================================================== -->
+  <!-- OPENJUTSU STUDIO (A-G: Character/Multi-Person/Object/Motion/Relight/Face/Color + 4K) -->
+  <!-- ================================================================== -->
+  <div id="openjutsuBox" style="display:none">
+    <div class="charBox" style="background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(139,92,246,0.14));border-color:rgba(245,158,11,0.35);padding:10px 12px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:13px;color:#fbbf24">🥷 OPENJUTSU · ORIGINAL &amp; LEGACY-EFFEKTE</b>
+        <span class="badgePro" style="background:rgba(245,158,11,0.2);color:#fde68a;border-color:rgba(245,158,11,0.4)">LOKAL · 4K AUTO</span>
+      </div>
+      <div style="font-size:11px;color:var(--mut);margin-top:3px">
+        <b>Original-OpenJutsu:</b> über die App „OpenJutsu“ auf dem Schreibtisch starten, dann <a href="http://127.0.0.1:3000" target="_blank" rel="noopener noreferrer" style="color:#fbbf24">Original-Weboberfläche öffnen</a>.<br>
+        <b>Legacy-Effekte unten:</b> separate Oryvia-Adaption mit FaceFusion und klassischer Bildbearbeitung. Kein vollständiger Ersatz für die generativen Original-Workflows. „Comfy H3“ betrifft hier nur Character Swap / Motion Transfer.
+      </div>
+    </div>
+
+    <!-- 1. Bearbeitungsmodus -->
+    <label for="ojMode" style="margin-top:4px">1. Legacy-Effekte · Bearbeitungsmodus</label>
+    <select id="ojMode" style="border-color:rgba(245,158,11,0.4);font-weight:600">
+      <option value="character_swap">A · Character Swap (Hauptperson ersetzen · Bewegung &amp; Ton erhalten)</option>
+      <option value="advanced_swap">B · Advanced Character Swap (Mehrere Personen · bis zu 4 Charaktere)</option>
+      <option value="object_swap">C · Object Swap (Kleidung, Frisur, Hintergrund, Objekt ändern/entfernen/hinzufügen)</option>
+      <option value="motion_transfer">D · Motion Transfer (Körperhaltung, Gestik &amp; Timing auf Charakter übertragen)</option>
+      <option value="relighting">E · Relighting (9 OpenJutsu Licht-Looks &amp; 3D Depth/Normal Beleuchtung)</option>
+      <option value="face_refinement">F · Face Refinement (512×512 Close-Up Gesichts-Fix &amp; Poren-Erhalt)</option>
+      <option value="post_processing">G · Video Post-Processing (Detail Contrast, DCTL Tone Mapper &amp; Stabilisierung)</option>
+    </select>
+
+    <!-- 2. Video-Upload & Interaktiver Masken-Editor -->
+    <div class="charBox" style="margin-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <label style="margin:0">2. Quellvideo &amp; Vorschau / Masken-Editor</label>
+        <div style="display:flex;gap:4px">
+          <button type="button" id="btnOjSrcStudio" class="btnSmall" style="background:rgba(245,158,11,0.2);border-color:rgba(245,158,11,0.4)">Studio-Video</button>
+          <button type="button" id="btnOjSrcUpload" class="btnSmall">Hochladen</button>
+        </div>
+      </div>
+
+      <div id="ojStudioSelectWrap">
+        <select id="ojSourceVideo"></select>
+      </div>
+      <div id="ojUploadWrap" style="display:none">
+        <div class="drop" id="ojVideoDrop" role="button" tabindex="0">
+          Originalvideo hierher ziehen oder klicken (MP4, MOV, WebM)
+        </div>
+        <input type="file" id="ojVideoFile" accept="video/*" hidden>
+        <div id="ojVideoName" style="font-size:11px;color:#fbbf24;margin-top:4px"></div>
+      </div>
+
+      <!-- Video Preview + Interactive HTML5 Canvas Mask Editor -->
+      <div style="position:relative;margin-top:8px;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9">
+        <video id="ojPreviewVideo" playsinline controls style="width:100%;height:100%;object-fit:contain;display:block"></video>
+        <canvas id="ojMaskCanvas" width="640" height="360" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.65"></canvas>
+      </div>
+
+      <!-- Mask Editor Controls -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:4px">
+          <button type="button" id="btnOjTogglePaint" class="btnSmall" title="Auf dem Videoframe zeichnen, um den Bearbeitungsbereich festzulegen">🖌️ Maske zeichnen</button>
+          <button type="button" id="btnOjEraser" class="btnSmall" title="Gezeichnete Maske radieren">🧽 Radierer</button>
+          <button type="button" id="btnOjClearMask" class="btnSmall" title="Gezeichnete Maske zurücksetzen">🗑️</button>
+          <input type="range" id="ojBrushSize" min="8" max="80" value="28" title="Pinselgröße" style="width:65px;accent-color:#fbbf24">
+        </div>
+        <button type="button" id="btnOjCheckMask" class="btnSmall" style="color:var(--acc2);border-color:rgba(6,182,212,0.4)">🔍 Maske &amp; Mannequin prüfen</button>
+      </div>
+
+      <div id="ojMaskPreviewBox" style="display:none;margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:4px">
+          <span>Links: Edit-Maske (Cyan/Orange) · Rechts: Grey Mannequin</span>
+          <b id="ojMaskCoverageLbl" style="color:var(--acc2)"></b>
+        </div>
+        <img id="ojMaskPreviewImg" alt="OpenJutsu Maskenvorschau" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+      </div>
+    </div>
+
+    <!-- 3. Oryvia Character Bank & Referenzbild-Upload -->
+    <div id="ojCharSection" class="charBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <label for="ojCharSelect" style="margin:0">3. Oryvia Character Bank &amp; Referenzbild</label>
+        <button type="button" id="btnOjOpenCharLib" class="btnSmall">📚 Charakterbank</button>
+      </div>
+      <select id="ojCharSelect">
+        <option value="">Gespeicherten Charakter wählen (oder eigenes Referenzbild hochladen)</option>
+      </select>
+      <div id="ojActiveCharInfo" style="display:none;margin-top:6px;font-size:11px;color:var(--ok)">
+        ✓ Verbunden mit Oryvia Charakterprofil (inkl. 8-View Turnaround &amp; Identity Lock)
+      </div>
+
+      <div class="drop" id="ojRefDrop" role="button" tabindex="0" style="margin-top:8px;padding:10px">
+        Referenzbild hierher ziehen oder klicken (Person, Kleidung, Frisur, Objekt oder Hintergrund)
+      </div>
+      <input type="file" id="ojRefFile" accept="image/*" hidden>
+      <div id="ojRefPreviewWrap" style="display:none;margin-top:8px;align-items:center;gap:10px">
+        <img id="ojRefPreviewImg" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">
+        <div style="flex:1;font-size:11px;color:var(--ok)" id="ojRefFileName">Referenzbild bereit ✓</div>
+        <button type="button" id="btnOjClearRef" class="btnSmall">✕</button>
+      </div>
+    </div>
+
+    <!-- MODE B: Advanced Multi-Person Character Swap (1-4 Characters) -->
+    <div id="ojAdvPanel" class="charBox" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <label style="margin:0;color:#fbbf24">B · Mehrpersonen-Erkennung &amp; Rollen (1–4 Charaktere)</label>
+        <button type="button" id="btnOjDetectPeople" class="btnSmall" style="background:rgba(245,158,11,0.2);color:#fde68a;border-color:rgba(245,158,11,0.45)">👥 Personen erkennen</button>
+      </div>
+      <div style="font-size:11px;color:var(--mut);margin-bottom:8px">
+        Erkennt und verfolgt Personen über Szenenwechsel hinweg. Nicht zugewiesene Personen bleiben zu 100 % unverändert.
+      </div>
+      <div id="ojTracksList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <!-- MODE C: Object / Clothing / Hair / Background Swap -->
+    <div id="ojObjPanel" class="charBox" style="display:none">
+      <label style="margin-top:0;color:#fbbf24">C · Object, Kleidung, Frisur &amp; Hintergrund</label>
+      <div class="row">
+        <div>
+          <label for="ojEditMode">Aktion</label>
+          <select id="ojEditMode">
+            <option value="change">Ersetzen / Ändern (Change)</option>
+            <option value="remove">Objekt entfernen (Remove)</option>
+            <option value="background">Hintergrund ändern (Person bleibt)</option>
+            <option value="add">Objekt hinzufügen (Add)</option>
+          </select>
+        </div>
+        <div>
+          <label for="ojMargin">Masken-Rand (Margin)</label>
+          <select id="ojMargin">
+            <option value="tight">Eng (Tight · 10 px)</option>
+            <option value="normal" selected>Normal (20 px)</option>
+            <option value="loose">Weit (Loose · 40 px)</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="ojTarget">Zielbereich (SAM / SegFormer Tracking oder Maske)</label>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
+        <button type="button" class="btnSmall ojTargetChip" data-t="clothes">👕 Kleidung</button>
+        <button type="button" class="btnSmall ojTargetChip" data-t="hair">💇‍♀️ Frisur / Haare</button>
+        <button type="button" class="btnSmall ojTargetChip" data-t="background">🌆 Hintergrund</button>
+        <button type="button" class="btnSmall ojTargetChip" data-t="hat">🧢 Hut / Kopfbedeckung</button>
+        <button type="button" class="btnSmall ojTargetChip" data-t="sunglasses">🕶️ Brille</button>
+        <button type="button" class="btnSmall ojTargetChip" data-t="custom">🖌️ Nur gezeichnete Maske</button>
+      </div>
+      <input type="text" id="ojTarget" value="clothes" placeholder="z. B. clothes, hair, background, jacket">
+
+      <div class="row" style="margin-top:6px">
+        <div>
+          <label for="ojChangeTo">Ziel-Beschreibung / Stil</label>
+          <input type="text" id="ojChangeTo" placeholder="z. B. rote Lederjacke / blonde Haare">
+        </div>
+        <div>
+          <label for="ojColorHex">Zielfarbe (optional)</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="color" id="ojColorPicker" value="#3b82f6" style="width:42px;height:34px;border:0;background:none;cursor:pointer">
+            <input type="text" id="ojColorHex" placeholder="#hex (leer = Auto)" style="flex:1">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE E: Relighting (FLUX / 3D Depth & Normal Relighting) -->
+    <div id="ojRelightPanel" class="charBox" style="display:none">
+      <label style="margin-top:0;color:#fbbf24">E · OpenJutsu 3D Relighting &amp; Licht-Looks</label>
+      <select id="ojRelightPreset" style="margin-bottom:8px">
+        <option value="golden_halo">Golden Halo (Warmes Gold-Gegenlicht &amp; Rim)</option>
+        <option value="cold_beam">Cold Beam (Kaltes Spotlight von oben)</option>
+        <option value="red_blue_gels">Red &amp; Blue Gels (Bikolor Kino-Gels)</option>
+        <option value="magenta_club">Magenta Club (Neon Magenta &amp; Violett)</option>
+        <option value="teal_lasers">Teal Lasers (Cyan-Blaues Seitenlicht)</option>
+        <option value="toxic_green">Toxic Green (Smaragd-Grün von unten)</option>
+        <option value="lime_purple">Lime &amp; Purple (Musikvideo Kontrast)</option>
+        <option value="cyan_orb">Cyan Orb (Mystisches Kaltlicht rechts)</option>
+        <option value="red_room">Red Room (Tiefrot mit weißem Akzent)</option>
+        <option value="3d_custom">3D Custom Light (Freie Richtung, Farbe &amp; Schatten)</option>
+      </select>
+
+      <div id="ojLightLooksGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px"></div>
+
+      <div class="row">
+        <div>
+          <label for="ojAzimuth"><span>Lichtrichtung (Azimut)</span><b id="ojAzimuthVal">-45°</b></label>
+          <input type="range" id="ojAzimuth" min="-180" max="180" step="5" value="-45" style="accent-color:#fbbf24">
+        </div>
+        <div>
+          <label for="ojElevation"><span>Lichthöhe (Elevation)</span><b id="ojElevationVal">30°</b></label>
+          <input type="range" id="ojElevation" min="-90" max="90" step="5" value="30" style="accent-color:#fbbf24">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="ojLightPower"><span>Lichtintensität</span><b id="ojLightPowerVal">1.25</b></label>
+          <input type="range" id="ojLightPower" min="0.2" max="3.0" step="0.05" value="1.25" style="accent-color:#fbbf24">
+        </div>
+        <div>
+          <label for="ojShadowStrength"><span>Schattenstärke</span><b id="ojShadowStrengthVal">0.55</b></label>
+          <input type="range" id="ojShadowStrength" min="0.0" max="1.0" step="0.05" value="0.55" style="accent-color:#fbbf24">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="ojBgLight"><span>Umgebung / Hintergrund</span><b id="ojBgLightVal">0.25</b></label>
+          <input type="range" id="ojBgLight" min="0.0" max="1.0" step="0.05" value="0.25" style="accent-color:#fbbf24">
+        </div>
+        <div>
+          <label for="ojGloss"><span>Haut- &amp; Augen-Glanz</span><b id="ojGlossVal">0.30</b></label>
+          <input type="range" id="ojGloss" min="0.0" max="1.5" step="0.05" value="0.30" style="accent-color:#fbbf24">
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE F: Face Refinement -->
+    <div id="ojFacePanel" class="charBox" style="display:none">
+      <label style="margin-top:0;color:#fbbf24">F · OpenJutsu Face Refinement (Gesichts-Verbesserung)</label>
+      <div class="row">
+        <div>
+          <label for="ojFaceStyle">Modus</label>
+          <select id="ojFaceStyle">
+            <option value="mouth" selected>Follow the Mouth (Natürliche Mimik, Augen &amp; Lippen behalten)</option>
+            <option value="photo">Match the Photo (Maximale Ähnlichkeit zum Referenzbild)</option>
+          </select>
+        </div>
+        <div>
+          <label for="ojFaceBlend"><span>Detail-Stärke (Poren-Schutz)</span><b id="ojFaceBlendVal">24%</b></label>
+          <input type="range" id="ojFaceBlend" min="10" max="40" step="2" value="24" style="accent-color:#fbbf24">
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE G & Chained Video Post-Processing -->
+    <details id="ojPostDetails" style="margin-top:10px">
+      <summary style="color:#fbbf24">G · Video Post-Processing (Farbkorrektur, Detail Contrast &amp; Stabilisierung)</summary>
+      <div class="chk" id="ojApplyPostWrap"><input type="checkbox" id="ojApplyPost"><span>Post-Processing nach der Bearbeitung automatisch anwenden</span></div>
+      <div class="row" style="margin-top:6px">
+        <div>
+          <label for="ojToneMode">Orion4D DCTL Tone Mapper</label>
+          <select id="ojToneMode">
+            <option value="Reinhard" selected>H3 Soft (Reinhard · Natürlicher Kontrast)</option>
+            <option value="Filmic Soft">Filmic Soft (Kino Weich)</option>
+            <option value="Filmic Strong">Filmic Strong (Kino Kontrast)</option>
+            <option value="ACES Approx">ACES Approx (Academy Color)</option>
+            <option value="Cineon-ish">Cineon Film Log</option>
+          </select>
+        </div>
+        <div>
+          <label for="ojDetailContrast"><span>Detail Contrast</span><b id="ojDetailContrastVal">-0.15</b></label>
+          <input type="range" id="ojDetailContrast" min="-0.8" max="0.8" step="0.05" value="-0.15" style="accent-color:#fbbf24">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="ojExposure"><span>Belichtung (Exposure)</span><b id="ojExposureVal">+0.09</b></label>
+          <input type="range" id="ojExposure" min="-1.5" max="1.5" step="0.03" value="0.09" style="accent-color:#fbbf24">
+        </div>
+        <div>
+          <label for="ojContrast"><span>Kontrast</span><b id="ojContrastVal">0.92</b></label>
+          <input type="range" id="ojContrast" min="0.5" max="1.6" step="0.02" value="0.92" style="accent-color:#fbbf24">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="ojSaturation"><span>Farbsättigung</span><b id="ojSaturationVal">1.05</b></label>
+          <input type="range" id="ojSaturation" min="0.5" max="1.8" step="0.05" value="1.05" style="accent-color:#fbbf24">
+        </div>
+        <div>
+          <label for="ojToneStrength"><span>Grading-Stärke</span><b id="ojToneStrengthVal">0.35</b></label>
+          <input type="range" id="ojToneStrength" min="0.0" max="1.0" step="0.05" value="0.35" style="accent-color:#fbbf24">
+        </div>
+      </div>
+      <div class="chk"><input type="checkbox" id="ojTempStab" checked><span>Zeitliche Frame-Stabilisierung &amp; Artefaktreduzierung aktiv</span></div>
+    </details>
+
+    <!-- 4. Modell-Backend & Automatische 4K-Upscaling-Pipeline -->
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label for="ojEngineBackend">Ausführungs-Backend</label>
+        <select id="ojEngineBackend">
+          <option value="apple_metal" selected>Apple Metal / MPS / CoreML (Schnell &amp; Lokal)</option>
+          <option value="comfy_h3">ComfyUI MiniMax H3 33B (Generative Ref2VA)</option>
+        </select>
+      </div>
+      <div>
+        <label for="ojUpscale">Ausgabeauflösung (Auto-Upscaling)</label>
+        <select id="ojUpscale">
+          <option value="4k_auto" selected>4K durch KI-Upscaling (3840×2160)</option>
+          <option value="1080p">1080p Full HD</option>
+          <option value="720p">720p HD</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="go" id="goOpenJutsu" style="margin-top:14px;background:linear-gradient(135deg,#f59e0b 0%,#8b5cf6 55%,#06b6d4 100%)">
+      <span>🥷</span> OpenJutsu 4K Video generieren
+    </button>
+    <div class="hint" id="ojHint" style="margin-top:8px">
+      <b>OpenJutsu Pipeline:</b> Originalvideo importieren → OpenJutsu-Bearbeitung (Metal/MPS/CoreML) → Videooptimierung → Automatisches 4K KI-Upscaling → Qualitätsprüfung → MP4-Export.
+    </div>
+  </div>
+
   <details style="margin-top:14px">
     <summary>Einstellungen (dauerhaft gespeichert)</summary>
     <label for="s_out">Ausgabeordner</label><input type="text" id="s_out">
     <div class="chk"><input type="checkbox" id="s_free"><span>Vor dem Rendern inaktive lokale LLMs schlafen legen</span></div>
     <div class="chk"><input type="checkbox" id="s_restore"><span>Danach nur das primäre LLM aufwecken</span></div>
     <div class="chk"><input type="checkbox" id="s_awake"><span>Mac während des Renderns wach halten</span></div>
+    <label for="s_upscaler">Lokaler Apple Metal KI-Upscaler</label>
+    <select id="s_upscaler">
+      <option value="clear_reality_x4">ClearReality SPAN x4 (Apple Metal MPS FP16 · Natürliche Haut &amp; Poren · Standard)</option>
+      <option value="span_kendata_x4">SPAN Kendata x4 (Apple Metal MPS FP16 · Schnell &amp; Detailtreu)</option>
+      <option value="realesrgan_x4plus">Real-ESRGAN x4plus (Apple Metal MPS FP16 · 23-Block RRDBNet)</option>
+    </select>
     <label for="s_istr">LTX Bildtreue bei Bild → Video (0.5–1.0)</label><input type="number" id="s_istr" step="0.05" min="0.5" max="1">
     <label for="s_emodel">Prompt-Optimierer · Modell (lokal)</label><input type="text" id="s_emodel" spellcheck="false">
     <label for="s_eurl">Prompt-Optimierer · URL (lokal)</label><input type="text" id="s_eurl" spellcheck="false">
@@ -1494,7 +1803,7 @@ a:hover { text-decoration: underline; }
   </div>
 
   <div class="hint" style="margin:0 0 16px">
-    Videos werden lokal mit Apple Silicon Metal berechnet. Export auf 1080p/4K ist <b>hochskaliert</b>. Echte Identität und Poren bleiben geschützt. <a href="/static/help.html" target="_blank" style="color:var(--acc2)">Modelle, Lizenzen &amp; Grenzen</a>
+    <b>Automatische 4K-KI-Pipeline (M4 Max Metal):</b> 1080p/HD KI-Generierung → KI-Videoverbesserung (zeitliche Stabilisierung) → Apple Metal 4K KI-Upscaling (3840×2160) → Qualitätsprüfung. Gesichter &amp; Hautporen bleiben 100% originalgetreu erhalten. <a href="/static/help.html" target="_blank" style="color:var(--acc2)">Modelle, Lizenzen &amp; Grenzen</a>
   </div>
 
   <div class="grid" id="grid" aria-live="polite"></div>

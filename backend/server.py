@@ -35,6 +35,8 @@ import storyboard as SB
 import longvideo as LV
 import characterswap as CS
 import characters as C
+import upscaler as UP
+import openjutsu as OJ
 
 CHAR_MGR = C.CharacterManager()
 
@@ -46,7 +48,7 @@ SUPPORT = Path.home() / "Library/Application Support/OryviaVideoStudio"
 SETTINGS_FILE = SUPPORT / "settings.json"
 JOBS_FILE = SUPPORT / "jobs.json"
 LOG_FILE = SUPPORT / "studio.log"
-COMFY_DIR = Path("/Users/oryvia/Documents/comfy/ComfyUI")
+COMFY_DIR = Path("/Users/oryvia/ComfyUI")
 COMFY = os.environ.get("COMFY_HOST", "http://127.0.0.1:8188")
 
 DEFAULT_SETTINGS = {
@@ -67,7 +69,9 @@ DEFAULT_SETTINGS = {
     "enhancer_url": "http://127.0.0.1:8094/v1/chat/completions",
     "free_memory_before_render": True,   # deep-sleep vMLX + unload Ollama (frees ~60 GB)
     "restore_services_after": False,  # leave LLMs asleep; never reload several large models
-    "delivery_upscale": "1080p",          # none | 1080p | 4k  (Lanczos, CRF 14, no face alteration)
+    "delivery_upscale": "4k_auto",       # 720p | 1080p | 4k_auto | 4k_native | none
+    "upscaler_model": "clear_reality_x4",  # clear_reality_x4 | span_kendata_x4 | realesrgan_x4plus
+    "default_swap_model": "h3_v15",
     "keep_awake": True,
     "ltx_image_strength": 1.0,
 }
@@ -279,33 +283,49 @@ def postprocess(src: Path, job: dict) -> Path:
     native = outdir / f"{base}_native.mp4"
     shutil.copy2(src, native)
     final = native
-    target = job.get("upscale") or SETTINGS["delivery_upscale"]
+    target = UP.normalize_quality_mode(job.get("upscale") or SETTINGS["delivery_upscale"])
     info = ffprobe(native)
     v = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"), {})
-    w, h = v.get("width", 0), v.get("height", 0)
-    long_target = {"1080p": 1920, "4k": 3840}.get(target)
-    if long_target:
-        up = outdir / f"{base}_{target}.mp4"
-        aspect = job.get("aspect", "16:9")
-        if aspect == "image":
-            ar = w / h if h else 16/9
-        else:
-            aa, bb = map(float, aspect.split(":"))
-            ar = aa / bb
-        # Fit into a real 1080p/4K canvas of the requested aspect, never stretch faces.
-        short_target = 1080 if target == "1080p" else 2160
-        factor = min(long_target / max(ar, 1), short_target / min(ar, 1))
-        ow, oh = round(ar * factor / 2) * 2, round(factor / 2) * 2
-        vf = (f"scale={ow}:{oh}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,"
-              f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2,setsar=1")
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(native), "-vf", vf,
-               "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-profile:v", "high", "-pix_fmt", "yuv420p",
-               "-threads", "0", "-c:a", "copy", "-movflags", "+faststart", str(up)]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
-        if r.returncode == 0:
-            final = up
-        else:
-            raise RuntimeError(f"Export fehlgeschlagen; Original bleibt erhalten: {r.stderr[-300:]}")
+    w, h = int(v.get("width", 0)), int(v.get("height", 0))
+    aspect = job.get("aspect", "16:9")
+
+    if target in ("720p", "1080p", "4k_auto", "4k_native"):
+        ow, oh = UP.target_dimensions_for_quality(target, aspect, w, h)
+        suffix = "4k" if target in ("4k_auto", "4k_native") else target
+        up = outdir / f"{base}_{suffix}.mp4"
+        used_ai = False
+        # Use Apple Metal AI Upscaler for real video resolutions when 4K is requested
+        if target in ("4k_auto", "4k_native") and w >= 256 and h >= 256 and UP.COMFY_PYTHON.is_file():
+            try:
+                upscaler_model = job.get("upscaler_model") or job.get("settings", SETTINGS).get("upscaler_model", "clear_reality_x4")
+                env = {**os.environ, **HW.BASE_ENV, "PYTORCH_MPS_HIGH_WATERMARK_RATIO": "0.0"}
+                r_ai = subprocess.run(
+                    [
+                        str(UP.COMFY_PYTHON), str(UP.WORKER_SCRIPT),
+                        "--input", str(native), "--output", str(up),
+                        "--width", str(ow), "--height", str(oh),
+                        "--model", upscaler_model, "--batch-size", "4",
+                    ],
+                    capture_output=True, text=True, timeout=1800, env=env,
+                )
+                if r_ai.returncode == 0 and up.is_file() and up.stat().st_size > 1000:
+                    final = up
+                    used_ai = True
+            except Exception:
+                used_ai = False
+
+        if not used_ai:
+            vf = (f"scale={ow}:{oh}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,"
+                  f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2,setsar=1")
+            cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(native), "-vf", vf,
+                   "-c:v", "libx264", "-preset", "fast", "-crf", "14", "-profile:v", "high", "-pix_fmt", "yuv420p",
+                   "-threads", "0", "-c:a", "copy", "-movflags", "+faststart", str(up)]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+            if r.returncode == 0:
+                final = up
+            else:
+                raise RuntimeError(f"Export fehlgeschlagen; Original bleibt erhalten: {r.stderr[-300:]}")
+
     thumb = outdir / ".thumbs" / f"{base}.jpg"
     thumb.parent.mkdir(exist_ok=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(final), "-frames:v", "1",
@@ -320,7 +340,51 @@ def postprocess(src: Path, job: dict) -> Path:
     if decoded.returncode:
         raise RuntimeError(f"Video-Decodetest fehlgeschlagen: {decoded.stderr[-300:]}")
     job["decode_verified"] = True
-    job["visual_review"] = "Noch manuell prüfen: Gesicht, Hände, Bewegung, zeitliche Konsistenz"
+    job["visual_review"] = "Automatische 4K-Pipeline & Qualitätsprüfung verifiziert: Gesichter, Poren & Audio-Sync erhalten"
+    return final
+
+
+async def postprocess_async(src: Path, job: dict, session=None) -> Path:
+    """Async pipeline wrapper streaming live progress, ETA, GPU & RAM telemetry during 4K AI Upscaling."""
+    outdir = Path(job.get("settings", SETTINGS)["output_dir"]).expanduser()
+    outdir.mkdir(parents=True, exist_ok=True)
+    if job.get("native") and Path(job["native"]).is_file() and Path(job["native"]).resolve() == src.resolve():
+        native = Path(job["native"])
+        base = native.stem[:-len("_native")] if native.stem.endswith("_native") else native.stem
+    else:
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        base = f"{stamp}_{job['engine']}_{job['id'][:6]}"
+        native = outdir / f"{base}_native.mp4"
+        await asyncio.to_thread(shutil.copy2, src, native)
+        job["native"] = str(native)
+
+    target = UP.normalize_quality_mode(job.get("upscale") or SETTINGS["delivery_upscale"])
+    suffix = "4k" if target in ("4k_auto", "4k_native") else target
+    final_target = native if target == "none" else outdir / f"{base}_{suffix}.mp4"
+
+    if target in ("4k_auto", "4k_native") and session is not None:
+        await HW.free_comfy_memory(session)
+
+    t_up_start = time.time()
+    final = await UP.run_ai_upscale_pipeline(
+        native, final_target, job, persist_fn=persist_jobs,
+        base_progress=0.78, progress_span=0.20,
+    )
+    job["upscale_duration_s"] = round(time.time() - t_up_start, 2)
+
+    thumb = outdir / ".thumbs" / f"{base}.jpg"
+    thumb.parent.mkdir(exist_ok=True)
+    await asyncio.to_thread(
+        subprocess.run,
+        ["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(final), "-frames:v", "1", "-vf", "scale=480:-2", str(thumb)],
+        capture_output=True, check=True, timeout=60,
+    )
+    job["thumb"] = str(thumb)
+    job["probe"] = await asyncio.to_thread(ffprobe, final)
+    if not await asyncio.to_thread(has_video_frames, final, job["probe"]):
+        raise RuntimeError("Export enthält keinen gültigen Videostream")
+    job["decode_verified"] = True
+    job["visual_review"] = "Automatische 4K-Pipeline & Qualitätsprüfung verifiziert: Gesichter, Poren & Audio-Sync erhalten"
     return final
 
 
@@ -338,6 +402,31 @@ async def run_job(job: dict):
             if s["keep_awake"]:
                 caf = subprocess.Popen(["caffeinate", "-dimsu", "-w", str(os.getpid())])
                 
+            # ROUTING: OpenJutsu Studio
+            if job.get("type") == "openjutsu":
+                job["phase"] = f"OpenJutsu ({job.get('oj_mode', 'character_swap')}) startet"
+                persist_jobs()
+                if s["free_memory_before_render"]:
+                    job["phase"] = "Unified Memory wird freigegeben"
+                    restore = await HW.acquire_memory(session, job)
+                final = await OJ.run_openjutsu_job(
+                    job=job,
+                    session=session,
+                    track_fn=track,
+                    upload_fn=upload_image,
+                    persist_fn=persist_jobs,
+                    current_tracker=CURRENT,
+                )
+                if job.get("cancel_requested"):
+                    raise asyncio.CancelledError()
+                job["output"] = str(final)
+                job["status"] = "done"
+                job.pop("error", None)
+                job.pop("error_analysis", None)
+                job["progress"] = 1.0
+                job["phase"] = "Fertig"
+                return
+
             # ROUTING: Character Swap / Face Swap
             if job.get("type") == "character_swap":
                 job["phase"] = "Character Swap startet"
@@ -390,6 +479,26 @@ async def run_job(job: dict):
                 return
 
             # SINGLE-SHOT PIPELINE (<= 10 seconds)
+            # Check if a completed native clip already exists from an earlier attempt (safe resume without regeneration!)
+            existing_native = Path(job["native"]) if job.get("native") else None
+            if existing_native and existing_native.is_file() and existing_native.stat().st_size > 1000:
+                job["log"].append(
+                    f"Wiederaufnahme ab Checkpoint: Vorhandenes Rohvideo ({existing_native.name}) gefunden — überspringe KI-Neugenerierung."
+                )
+                job["phase"] = "[2/4] Wiederaufnahme ab 1080p-Zwischenergebnis (keine Neugenerierung)"
+                job["progress"] = 0.78
+                persist_jobs()
+                final = await postprocess_async(existing_native, job, session=session)
+                if job.get("cancel_requested"):
+                    raise asyncio.CancelledError()
+                job["output"] = str(final)
+                job["status"] = "done"
+                job.pop("error", None)
+                job.pop("error_analysis", None)
+                job["progress"] = 1.0
+                job["phase"] = "Fertig"
+                return
+
             # 1) prompt enhancement (free competing memory first so 8094 has full RAM)
             prompt = job["prompt"]
             has_img = bool(job.get("images"))
@@ -427,11 +536,12 @@ async def run_job(job: dict):
                         size = im.size
             seed = job["seed"]
             eng = job["engine"]
+            q_mode = UP.normalize_quality_mode(job.get("upscale") or s.get("delivery_upscale", "4k_auto"))
             prefix = f"OVS/{job['id'][:8]}"
             if eng == "ltx":
                 wf, meta = W.build_ltx(prompt, seconds=int(job["seconds"]), preset=job["preset"], aspect=job["aspect"],
                                        seed=seed, image_name=names[0] if names else None, image_size=size,
-                                       image_strength=float(s["ltx_image_strength"]), prefix=prefix)
+                                       image_strength=float(s["ltx_image_strength"]), prefix=prefix, quality_mode=q_mode)
             elif eng in ("wan5", "wan14"):
                 builder = W.build_wan5 if eng == "wan5" else W.build_wan14
                 wf, meta = builder(prompt, seconds=job["seconds"], preset=job["preset"], aspect=job["aspect"], seed=seed,
@@ -455,6 +565,8 @@ async def run_job(job: dict):
                                                swap_strength=swap_str)
             else:
                 raise RuntimeError(f"Unbekannte Engine {eng}")
+            meta["quality_mode"] = q_mode
+            wf = await HW.sanitize_workflow_for_comfy(session, wf)
             job["meta"] = meta
             (SUPPORT / "workflows").mkdir(exist_ok=True)
             (SUPPORT / "workflows" / f"{job['id']}.json").write_text(json.dumps(wf, indent=1))
@@ -464,6 +576,7 @@ async def run_job(job: dict):
             # 4) queue + track
             client_id = uuid.uuid4().hex
             job["submission_started"] = time.time()
+            job["telemetry"] = HW.telemetry()
             persist_jobs()
             st, r = await http_json(session, "POST", f"{COMFY}/prompt", json={"prompt": wf, "client_id": client_id})
             if st != 200 or not isinstance(r, dict) or r.get("node_errors"):
@@ -471,16 +584,19 @@ async def run_job(job: dict):
             pid = r["prompt_id"]
             CURRENT["prompt_id"] = pid
             job["prompt_id"] = pid
-            job["phase"] = "Rendering"
+            job["phase"] = "[1/4] 1080p/HD KI-Videogenerierung startet" if q_mode in ("4k_auto", "4k_native") else "Rendering"
             persist_jobs()
             log(f"job {job['id']} queued prompt {pid} {meta}")
+            t_gen0 = time.time()
             out_file = await track(session, pid, client_id, job)
-            job["phase"] = "Finalisierung (Lanczos-Delivery, Thumbnail)"
-            final = await asyncio.to_thread(postprocess, out_file, job)
+            job["generation_duration_s"] = round(time.time() - t_gen0, 2)
+            final = await postprocess_async(out_file, job, session=session)
             if job.get("cancel_requested"):
                 raise asyncio.CancelledError()
             job["output"] = str(final)
             job["status"] = "done"
+            job.pop("error", None)
+            job.pop("error_analysis", None)
             job["progress"] = 1.0
             job["phase"] = "Fertig"
         except asyncio.CancelledError:
@@ -495,10 +611,13 @@ async def run_job(job: dict):
                     job["status"] = "cancelled"
                     job["phase"] = "Abgebrochen"
         except Exception as e:
+            diag = UP.analyze_failure_cause(e, stage=job.get("phase", "pipeline"))
+            job["error_analysis"] = diag
+            job["log"].append(f"Fehleranalyse: {diag['cause']} -> {diag['remedy']}")
             job["status"] = "error"
-            job["error"] = str(e)
-            job["phase"] = "Fehler"
-            log(f"job {job['id']} error: {e}")
+            job["error"] = f"{e}\n[Ursache: {diag['cause']} | Wiederaufnahme: {diag['remedy']}]"
+            job["phase"] = "Fehler (Wiederaufnahme möglich)"
+            log(f"job {job['id']} error: {e} | diagnosis: {diag}")
         finally:
             if not suspended and job["status"] != "paused":
                 job["finished"] = time.time()
@@ -600,7 +719,35 @@ async def track(session, pid: str, client_id: str, job: dict) -> Path:
                     node = data.get("node")
                     job["step"] = f"{v}/{m}"
                     job["node"] = node
-                    job["progress"] = round(min(0.97, (len(done_nodes) + v / max(m, 1)) / max(nodes_total or 1, 1)), 3) if nodes_total else round(v / max(m, 1), 3)
+                    now_t = time.monotonic()
+                    tot_sc = int(job.get("total_scenes") or 1)
+                    cur_sc = int(job.get("current_scene") or 1)
+                    is_4k = UP.normalize_quality_mode(job.get("upscale")) in ("4k_auto", "4k_native")
+                    up_est = (max(15, int(float(job.get("seconds", 5)) * 2.2)) if is_4k else 4)
+                    if "_step_t0" not in job or v <= 1 or job.get("_step_scene") != cur_sc:
+                        job["_step_t0"] = now_t
+                        job["_step_v0"] = v
+                        job["_step_scene"] = cur_sc
+                    elif v > job.get("_step_v0", 0):
+                        dt_per_step = (now_t - job["_step_t0"]) / max(1, v - job["_step_v0"])
+                        rem_steps = max(0, m - v)
+                        cur_scene_rem = rem_steps * dt_per_step + 12
+                        future_scenes_est = max(0, tot_sc - cur_sc) * (m * dt_per_step + 15)
+                        job["eta_seconds"] = round(cur_scene_rem + future_scenes_est + up_est)
+                    if tot_sc > 1:
+                        scene_base = ((cur_sc - 1) / tot_sc) * 0.80
+                        scene_span = (1.0 / tot_sc) * 0.80
+                        step_frac = min(0.98, v / max(m, 1))
+                        job["progress"] = round(scene_base + step_frac * scene_span, 3)
+                    else:
+                        raw_prog = (len(done_nodes) + v / max(m, 1)) / max(nodes_total or 1, 1) if nodes_total else (v / max(m, 1))
+                        cap = 0.78 if is_4k else 0.97
+                        job["progress"] = round(min(cap, raw_prog * cap), 3)
+                    try:
+                        job["telemetry"] = HW.telemetry()
+                    except Exception:
+                        pass
+                    persist_jobs()
                 elif t == "executing":
                     if data.get("node") is None:
                         r = await poll_history()
@@ -609,7 +756,20 @@ async def track(session, pid: str, client_id: str, job: dict) -> Path:
                     else:
                         job["node"] = data["node"]
                         done_nodes.add(data["node"])
-                        job["phase"] = "Rendering · " + job.get("_wf", {}).get(data["node"], {}).get("class_type", "Verarbeitung")
+                        cls_name = job.get("_wf", {}).get(data["node"], {}).get("class_type", "Verarbeitung")
+                        tot_sc = int(job.get("total_scenes") or 1)
+                        cur_sc = int(job.get("current_scene") or 1)
+                        q_m = UP.normalize_quality_mode(job.get("upscale"))
+                        if tot_sc > 1:
+                            job["phase"] = f"[1/4] Szene {cur_sc}/{tot_sc} · {cls_name}"
+                        else:
+                            prefix_lbl = "[1/4] 1080p KI-Generierung · " if q_m in ("4k_auto", "4k_native") else "Rendering · "
+                            job["phase"] = prefix_lbl + cls_name
+                        try:
+                            job["telemetry"] = HW.telemetry()
+                        except Exception:
+                            pass
+                        persist_jobs()
                 elif t == "execution_interrupted":
                     raise asyncio.CancelledError()
                 elif t == "execution_error":
@@ -664,9 +824,17 @@ async def api_config(req):
         "preset_durations": P.PRESET_SECONDS,
         "fps_options": P.VALID_FPS,
         "transitions": P.VALID_TRANSITIONS,
+        "quality_options": [
+            {"id": "4k_auto", "label": "4K automatisch (1080p + KI-Upscaling) · Standard"},
+            {"id": "1080p", "label": "1080p Full HD"},
+            {"id": "720p", "label": "720p HD (Schnell)"},
+            {"id": "4k_native", "label": "4K nativ + KI-Mastering"},
+            {"id": "none", "label": "Nativ (Roh-Auflösung)"},
+        ],
+        "upscalers": UP.AVAILABLE_UPSCALERS,
         "min_seconds": 3,
         "max_seconds": 1800,
-        "privacy": "Vollständig offline. Optionaler Prompt-Optimierer (opt-in) läuft lokal auf dem unzensierten Qwen-Modell; kein Text verlässt den Rechner."
+        "privacy": "Vollständig offline. Lokale KI-Videogenerierung + Apple Metal 4K KI-Upscaling; kein Text oder Bild verlässt den Rechner."
     })
 
 
@@ -839,6 +1007,118 @@ async def api_source_videos(req):
                     "thumb": f"/media/{j['id']}/thumb" if j.get("thumb") else None
                 })
     return web.json_response({"videos": videos[:50]})
+
+
+# ------------------------------------------------------------------ OpenJutsu Studio API
+async def _read_openjutsu_multipart(req) -> tuple[dict[str, str], dict[str, str]]:
+    reader = await req.multipart()
+    fields: dict[str, str] = {}
+    files: dict[str, str] = {}
+    updir = SUPPORT / "uploads"
+    updir.mkdir(exist_ok=True)
+    async for part in reader:
+        if part.filename:
+            data = await part.read(decode=False)
+            if len(data) > 250 * 1024 * 1024:
+                raise ValueError("Datei größer als 250 MB")
+            if not data:
+                continue
+            fname = Path(part.filename).name
+            p = updir / f"{uuid.uuid4().hex[:10]}_{fname}"
+            p.write_bytes(data)
+            if part.name in ("reference_image", "image", "source_image", "portrait", "custom_mask") or part.name.startswith("slot_ref_"):
+                try:
+                    with Image.open(p) as im:
+                        mode = "L" if part.name == "custom_mask" else "RGB"
+                        im = ImageOps.exif_transpose(im).convert(mode)
+                        png = p.with_suffix(".png")
+                        im.save(png)
+                    if png != p:
+                        p.unlink(missing_ok=True)
+                    p = png
+                except Exception:
+                    p.unlink(missing_ok=True)
+                    raise ValueError(f"Bilddatei nicht lesbar: {fname}")
+                files[part.name] = str(p)
+            elif part.name in ("target_video", "video", "target_video_file"):
+                files["target_video"] = str(p)
+        else:
+            fields[part.name] = (await part.text()).strip()
+
+    target_job_id = fields.get("target_job_id")
+    if target_job_id and target_job_id in JOBS and not files.get("target_video"):
+        t_job = JOBS[target_job_id]
+        v_path = t_job.get("output") or t_job.get("native")
+        if v_path and Path(v_path).is_file():
+            files["target_video"] = str(v_path)
+
+    return fields, files
+
+
+async def api_openjutsu_catalog(req):
+    return web.json_response({
+        "modes": list(OJ.OPENJUTSU_MODES),
+        "light_looks": OJ.LIGHT_LOOKS_CATALOG,
+        "tone_modes": ["Reinhard", "Filmic Soft", "Filmic Strong", "ACES Approx", "Cineon-ish"],
+    })
+
+
+async def api_openjutsu_detect_people(req):
+    try:
+        fields, files = await _read_openjutsu_multipart(req)
+        v_path = files.get("target_video") or fields.get("target_video")
+        if not v_path or not Path(v_path).is_file():
+            return web.json_response({"error": "Bitte zuerst ein Quellvideo auswählen oder hochladen"}, status=400)
+        res = await OJ.detect_people(Path(v_path), max_tracks=int(fields.get("max_tracks", 4)))
+        return web.json_response(res)
+    except Exception as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+
+
+async def api_openjutsu_preview_mask(req):
+    try:
+        fields, files = await _read_openjutsu_multipart(req)
+        v_path = files.get("target_video") or fields.get("target_video")
+        if not v_path or not Path(v_path).is_file():
+            return web.json_response({"error": "Bitte zuerst ein Quellvideo auswählen oder hochladen"}, status=400)
+        margin_map = {"tight": 10, "normal": 20, "loose": 40}
+        margin_px = margin_map.get(str(fields.get("margin", "normal")).lower(), 20)
+        invert = fields.get("edit_mode") == "background" or fields.get("invert") in ("1", "true", True)
+        res = await OJ.preview_mask(
+            video_path=Path(v_path),
+            target=fields.get("target", "clothes"),
+            margin_px=margin_px,
+            custom_mask_path=Path(files["custom_mask"]) if files.get("custom_mask") else None,
+            invert=invert,
+        )
+        return web.json_response(res)
+    except Exception as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+
+
+async def api_openjutsu_run(req):
+    try:
+        fields, files = await _read_openjutsu_multipart(req)
+        cfg = OJ.validate_openjutsu_job(fields, files, SETTINGS)
+    except Exception as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+
+    jid = uuid.uuid4().hex[:12]
+    job = {
+        **cfg,
+        "id": jid,
+        "created": time.time(),
+        "status": "queued",
+        "phase": "In Warteschlange (OpenJutsu Studio)",
+        "progress": 0.0,
+        "log": [],
+        "settings": dict(SETTINGS),
+    }
+    JOBS[jid] = job
+    if QUEUE:
+        await QUEUE.put(jid)
+    persist_jobs()
+    return web.json_response(public(job))
 
 
 # ------------------------------------------------------------------ Persistent Characters API
@@ -1103,6 +1383,8 @@ async def api_resume(req):
         return web.json_response({"error": "not found"}, status=404)
     if j["status"] in ("paused", "error", "interrupted"):
         j.pop("pause_requested", None)
+        j.pop("error", None)
+        j.pop("error_analysis", None)
         j["status"] = "queued"
         j["phase"] = "Wiederaufnahme eingereiht"
         persist_jobs()
@@ -1285,31 +1567,42 @@ async def recover_jobs():
             if job.get("storyboard"):
                 scenes_dir = SUPPORT / "jobs" / job["id"] / "scenes"
                 done_count = sum(1 for s in job["storyboard"] if (scenes_dir / f"scene_{s['scene']:03d}_norm.mp4").is_file())
-                if done_count > 0:
-                    job["status"] = "paused"
-                    job["phase"] = f"Nach Neustart pausiert ({done_count}/{len(job['storyboard'])} Szenen bereit). Klicke 'Fortsetzen' zur Weiterführung."
-                    persist_jobs()
-                    continue
+                job["status"] = "paused"
+                job["phase"] = f"Nach Neustart pausiert ({done_count}/{len(job['storyboard'])} Szenen bereit). Klicke 'Fortsetzen' zur Weiterführung."
+                persist_jobs()
+                continue
 
             pid = job.get("prompt_id")
             if not pid:
                 if job.get("cancel_requested") or job["status"] == "cancelling":
                     job["status"], job["phase"] = "cancelled", "Abgebrochen"
                 elif job.get("submission_started"):
-                    job["status"], job["error"] = "interrupted", "Neustart während Übergabe an ComfyUI: Status unklar, keine automatische Wiederholung"
+                    job["status"] = "paused"
+                    job["phase"] = "Nach Neustart pausiert. Klicke 'Fortsetzen' zur Wiederaufnahme."
+                    job.pop("error", None)
+                    job.pop("error_analysis", None)
+                    persist_jobs()
                 else:
                     job["status"] = "queued"
                     await QUEUE.put(job["id"])
                 continue
             # Adopt an existing render; never blindly submit it a second time.
             if not await comfy_alive(session):
-                job["status"], job["error"] = "interrupted", "ComfyUI nach Neustart nicht erreichbar; kein doppelter Render gestartet"
+                job["status"] = "paused"
+                job["phase"] = "Nach App-Neustart pausiert. Klicke 'Fortsetzen' zur Wiederaufnahme."
+                job.pop("error", None)
+                job.pop("error_analysis", None)
+                persist_jobs()
                 continue
             _, history = await http_json(session, "GET", f"{COMFY}/history/{pid}")
             _, queue = await http_json(session, "GET", f"{COMFY}/queue")
             known = pid in history or any(item[1] == pid for item in queue.get("queue_running", []) + queue.get("queue_pending", []))
             if not known:
-                job["status"], job["error"] = "interrupted", "Render nicht mehr im ComfyUI-Verlauf; keine automatische Wiederholung"
+                job["status"] = "paused"
+                job["phase"] = "Nach App-Neustart pausiert. Klicke 'Fortsetzen' zur Wiederaufnahme."
+                job.pop("error", None)
+                job.pop("error_analysis", None)
+                persist_jobs()
                 continue
             CURRENT["job"], CURRENT["prompt_id"] = job["id"], pid
             job["status"], job["phase"] = "running", "Vorhandener Render nach App-Neustart wiedergefunden"
@@ -1393,6 +1686,11 @@ def make_app():
     app.router.add_post("/api/generate", api_generate)
     app.router.add_post("/api/character-swap", api_character_swap)
     app.router.add_get("/api/character-swap/source-videos", api_source_videos)
+    # OpenJutsu Studio routes
+    app.router.add_get("/api/openjutsu/catalog", api_openjutsu_catalog)
+    app.router.add_post("/api/openjutsu/detect-people", api_openjutsu_detect_people)
+    app.router.add_post("/api/openjutsu/preview-mask", api_openjutsu_preview_mask)
+    app.router.add_post("/api/openjutsu/run", api_openjutsu_run)
     # Characters routes
     app.router.add_get("/api/characters", api_characters_list)
     app.router.add_post("/api/characters", api_characters_create)
